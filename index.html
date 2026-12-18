@@ -3801,7 +3801,7 @@ const WeighMode = {
                     <td class="weigh-num-cell weigh-locked-text">${ScalingEngine.formatQty(qty)} ${Utils.esc(unit)}</td>
                     <td class="weigh-check-cell">
                       <label class="weigh-check-label">
-                        <input type="checkbox" class="weigh-check" ${ing.checked ? 'checked' : ''} onchange="${onCheckFnStr('${ing.id}', this.checked)}">
+                        <input type="checkbox" class="weigh-check" data-ing-id="${Utils.esc(String(ing.id))}" ${ing.checked ? 'checked' : ''} onchange="${typeof onCheckFnStr === 'string' && onCheckFnStr ? `${Utils.esc(onCheckFnStr)}('${Utils.esc(String(ing.id))}', this.checked)` : ''}">
                       </label>
                     </td>
                   </tr>
