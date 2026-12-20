@@ -1614,6 +1614,69 @@ const BackupSchemaAdapter = {
     } catch (e) {}
     throw new Error('인식할 수 없는 백업 파일 형식입니다. 평문 JSON(.json/.bak) 또는 Base64 JSON인지 확인해주세요.');
   },
+decodeB64Utf8(val) {
+    if (typeof val !== 'string' || !val.trim()) return val || '';
+    try {
+      const norm = val.trim().replace(/-/g, '+').replace(/_/g, '/');
+      const padded = norm + '='.repeat((4 - (norm.length % 4)) % 4);
+      const bin = atob(padded);
+      const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
+      const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+      return /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(text) ? val : text;
+    } catch (e) {
+      return val;
+    }
+  },
+  adaptBakingMeasureBackup(parsed) {
+    if (!parsed || parsed.format !== 'bakingmeasure-recipe-backup') return null;
+
+    const catMap = new Map();
+    for (const c of (parsed.categories || [])) {
+      const rawName = c && c.name != null ? String(c.name) : '';
+      const decoded = this.decodeB64Utf8(rawName);
+      if (rawName) catMap.set(rawName, decoded);
+      if (decoded) catMap.set(decoded, decoded);
+    }
+
+    const recipes = (parsed.recipes || []).map((r, rIdx) => {
+      const rawCat = r && r.category != null ? String(r.category) : '';
+      const category = catMap.get(rawCat) || this.decodeB64Utf8(rawCat) || '기타';
+      const rawIngs = (r && r.recipe && Array.isArray(r.recipe.ingredient))
+        ? r.recipe.ingredient
+        : (Array.isArray(r && r.ingredients) ? r.ingredients : []);
+
+      const ingredients = rawIngs.map((ing, iIdx) => {
+        const num = Number(ing && (ing.ratio ?? ing.amount ?? ing.grams ?? 0));
+        const safeNum = Number.isFinite(num) ? num : 0;
+        return {
+          id: `bm_ing_${rIdx}_${iIdx}`,
+          name: this.decodeB64Utf8(ing && ing.name != null ? String(ing.name) : '') || `재료 ${iIdx + 1}`,
+          ratio: safeNum,
+          grams: safeNum,
+          unit: (ing && ing.unit) || 'g',
+          checked: false
+        };
+      });
+
+      return {
+        id: `bm_rec_${rIdx}`,
+        name: this.decodeB64Utf8(r && r.name != null ? String(r.name) : '') || `레시피 ${rIdx + 1}`,
+        category,
+        memo: (r && r.note) ? String(r.note).trim() : '',
+        favorite: Boolean(r && r.likey),
+        icon: (r && r.icon) || '',
+        ingredients,
+        scale: 1,
+        anchorId: ingredients[0] ? ingredients[0].id : null,
+        subRecipes: []
+      };
+    });
+
+    return {
+      categories: Array.from(new Set(catMap.values())).filter(Boolean),
+      recipes
+    };
+  },
   normalizeRecipe(raw, existingNamesSet = null, forceDedupe = false) {
     if (!raw || typeof raw !== 'object') return null;
     let name = String(this.pick(raw, this.KEY_MAP.name, '이름 없는 레시피')).trim();
@@ -1686,48 +1749,88 @@ const BackupSchemaAdapter = {
     return rec;
   },
   async importFile(file, mode) {
-    const { parsed } = await this.detectAndDecodeFile(file);
-    let rawList = [];
-    let incomingCats = [];
-    if (Array.isArray(parsed)) {
-      rawList = parsed;
-    } else if (parsed && typeof parsed === 'object') {
-      if (Array.isArray(parsed.categories)) incomingCats = parsed.categories;
-      for (const k of this.KEY_MAP.listRoots) {
-        if (Array.isArray(parsed[k])) { rawList = parsed[k]; break; }
-      }
-      if (!rawList.length && parsed.name && (parsed.ingredients || parsed.items)) rawList = [parsed];
-    }
-    if (!rawList.length) throw new Error('가져올 수 있는 레시피 항목을 찾지 못했습니다.');
+   const { parsed } = await this.detectAndDecodeFile(file);
+ let rawList = [];
+ let incomingCats = [];
+ let isAdaptedBackup = false;
 
-    if (mode === 'replace' || mode === 'full') {
-      const normalized = rawList.map(r => this.normalizeRecipe(r)).filter(Boolean);
-      State.recipes = normalized;
-      if (incomingCats.length) {
-        State.categories = [...new Set(incomingCats.map(c => String(c).trim()).filter(Boolean))];
-      } else {
-        const autoCats = normalized.map(r => r.category).filter(Boolean);
-        State.categories = [...new Set([...State.categories, ...autoCats])];
-      }
-      if (mode === 'full' && parsed.settings && typeof parsed.settings === 'object') {
-        State.settings = { ...State.settings, ...parsed.settings };
-      }
-      AppView.activeRecipeId = null;
-      PersistAndRender();
-      Utils.showToast(`총 ${normalized.length}개의 레시피를 복원했습니다.`);
-    } else {
-      const nameSet = new Set(State.recipes.map(r => r.name));
-      const added = rawList.map(r => {
-        const n = this.normalizeRecipe(r, nameSet, true);
-        if (n) n.id = Utils.uid('rec');
-        return n;
-      }).filter(Boolean);
-      added.forEach(r => { if (r.category && !State.categories.includes(r.category)) State.categories.push(r.category); });
-      State.recipes.push(...added);
-      PersistAndRender();
-      Utils.showToast(`${added.length}개 레시피를 추가했습니다. (중복 이름은 자동 번호 부여)`);
-    }
-  },
+ if (parsed && typeof parsed === 'object' && parsed.format === 'bakingmeasure-recipe-backup') {
+   const adapted = this.adaptBakingMeasureBackup(parsed);
+   if (adapted) {
+     rawList = adapted.recipes || [];
+     incomingCats = adapted.categories || [];
+     isAdaptedBackup = true;
+   }
+ }
+
+ if (!isAdaptedBackup) {
+   if (Array.isArray(parsed)) {
+     rawList = parsed;
+   } else if (parsed && typeof parsed === 'object') {
+     if (Array.isArray(parsed.categories)) {
+       incomingCats = parsed.categories.map(c => (c && typeof c === 'object' ? (c.name ?? c.title ?? '') : c));
+     }
+     for (const k of this.KEY_MAP.listRoots) {
+       if (Array.isArray(parsed[k])) { rawList = parsed[k]; break; }
+     }
+     if (!rawList.length && parsed.name && (parsed.ingredients || parsed.items)) rawList = [parsed];
+   }
+ }
+ if (!rawList.length) throw new Error('가져올 수 있는 레시피 항목을 찾지 못했습니다.');
+
+ const prepareRecipe = (r, nameSet = null, forceDedupe = false) => {
+   const rec = this.normalizeRecipe(r, nameSet, forceDedupe);
+   if (!rec) return null;
+   if (isAdaptedBackup) {
+     if (r.id) rec.id = r.id;
+     if (r.memo !== undefined) rec.memo = r.memo;
+     if (r.favorite !== undefined) rec.favorite = Boolean(r.favorite);
+     if (Array.isArray(r.ingredients) && r.ingredients.length) {
+       rec.ingredients = r.ingredients.map((ing, i) => ({
+         id: ing.id || Utils.uid('ing'),
+         name: String(ing.name || `재료 ${i + 1}`).trim(),
+         ratio: Utils.toNum(ing.ratio ?? ing.grams ?? 0),
+         grams: Utils.toNum(ing.grams ?? ing.ratio ?? 0),
+         unit: ing.unit || 'g',
+         checked: Boolean(ing.checked)
+       }));
+       rec.anchorId = rec.ingredients[0].id;
+     }
+     rec.scale = Utils.toNum(r.scale, 1) || 1;
+     rec.subRecipes = Array.isArray(r.subRecipes) ? r.subRecipes : [];
+     ScalingEngine.snapshotRecipe(rec);
+   }
+   return rec;
+ };
+
+ if (mode === 'replace' || mode === 'full') {
+   const normalized = rawList.map(r => prepareRecipe(r)).filter(Boolean);
+   State.recipes = normalized;
+   if (incomingCats.length) {
+     State.categories = [...new Set(incomingCats.map(c => String(c).trim()).filter(Boolean))];
+   } else {
+     const autoCats = normalized.map(r => r.category).filter(Boolean);
+     State.categories = [...new Set([...State.categories, ...autoCats])];
+   }
+   if (mode === 'full' && parsed.settings && typeof parsed.settings === 'object') {
+     State.settings = { ...State.settings, ...parsed.settings };
+   }
+   AppView.activeRecipeId = null;
+   PersistAndRender();
+   Utils.showToast(`총 ${normalized.length}개의 레시피를 복원했습니다.`);
+ } else {
+   const nameSet = new Set(State.recipes.map(r => r.name));
+   const added = rawList.map(r => {
+     const n = prepareRecipe(r, nameSet, true);
+     if (n) n.id = Utils.uid('rec');
+     return n;
+   }).filter(Boolean);
+   added.forEach(r => { if (r.category && !State.categories.includes(r.category)) State.categories.push(r.category); });
+   State.recipes.push(...added);
+   PersistAndRender();
+   Utils.showToast(`${added.length}개 레시피를 추가했습니다. (중복 이름은 자동 번호 부여)`);
+} 
+},
   buildCompatiblePayload(recipes, toppingMode = 'exclude') {
     const out = [];
     recipes.forEach(r => {
