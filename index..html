@@ -1,0 +1,2937 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>제과제빵 재료계산기 Pro (작업장·대분류·중분류 폴더 지원)</title>
+<!-- ===== 앱 스타일 아이콘 & 홈 화면 추가(PWA) 설정 ===== -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzAwQTVFQiIvPjxzdG9wIG9mZnNldD0iMTAwJSIgc3RvcC1jb2xvcj0iIzAwN0NCNSIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE0IiBmaWxsPSJ1cmwoI2cpIi8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOCw4KSBzY2FsZSgyKSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEuOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj48ZWxsaXBzZSBjeD0iMTAiIGN5PSIxMCIgcng9IjYiIHJ5PSIzLjIiLz48cGF0aCBkPSJNNCAxMHYyLjJjMCAxLjggMi43IDMuMiA2IDMuMnM2LTEuNCA2LTMuMlYxMCIvPjxlbGxpcHNlIGN4PSIxNC41IiBjeT0iMTQuNSIgcng9IjUuNSIgcry9IjIuOCIvPjxwYXRoIGQ9Ik05IDE0LjV2MmMwIDEuNSAyLjUgMi44IDUuNSAyLjhzNS41LTEuMyA1LjUtMi44di0yIi8+PC9nPjwvc3ZnPg==">
+<meta name="theme-color" content="#0095D9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="재료계산기 Pro">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<script>
+  window.FIXED_GEMINI_API_KEY = '';
+</script>
+
+<!-- Excel 내보내기(SheetJS) / PDF 텍스트 추출(PDF.js) CDN -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+
+<!-- Firebase Realtime Database -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<style>
+  :root {
+    --blue: #0095D9;
+    --blue-dark: #007CB5;
+    --blue-light: #E6F3FC;
+    --blue-row: #EAF4FB;
+    --blue-border: #6FB7DA;
+    --row-odd: #DFDFDF;
+    --row-even: #EBEBEB;
+    --chip-bg: #E0E0E0;
+    --chip-active: #8E8E8E;
+    --text: #222222;
+    --text-sub: #666666;
+    --line: #C8C8C8;
+    --bg: #FFFFFF;
+    --panel: #F5F7F9;
+    --warn: #D97706;
+    --warn-bg: #FEF3C7;
+    --danger: #DC2626;
+    --ok: #059669;
+    --shadow: 0 2px 10px rgba(0,0,0,0.08);
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--text); background: var(--bg); font-size: 14px; line-height: 1.4; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  #app { display: flex; min-height: 100vh; flex-direction: column; }
+
+  .app-bar {
+    position: sticky; top: 0; z-index: 40;
+    height: 54px; background: var(--blue); color: #fff;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8px 0 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.16);
+  }
+  .app-bar-left, .app-bar-right { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .app-bar-left { flex: 1; }
+  .app-title {
+    font-size: 16.5px; font-weight: 600; margin: 0 0 0 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .app-title.editable { cursor: pointer; padding: 3px 6px; border-radius: 4px; }
+  .app-title.editable:hover { background: rgba(255,255,255,0.14); }
+  .icon-btn {
+    width: 40px; height: 40px; border: none; background: transparent; color: inherit;
+    border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background 0.15s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.16); }
+  .icon-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.32);
+    white-space: nowrap; flex-shrink: 0; margin-right: 2px;
+  }
+  .sync-pill.synced { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+  .sync-pill.syncing { background: #FEF3C7; color: #92400E; border-color: #FDE68A; }
+  .sync-pill.offline { background: rgba(15,23,42,0.28); color: #F8FAFC; border-color: rgba(255,255,255,0.24); }
+  .sync-pill.error { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* ===== 사이드 드로어 (작업장 -> 대분류 -> 중분류 3단 트리) ===== */
+  .drawer-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.42); z-index: 90;
+  }
+  .drawer-backdrop.open { display: block; }
+  .drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; width: 310px; max-width: 86vw;
+    background: #fff; z-index: 100; transform: translateX(-100%);
+    transition: transform 0.22s ease; display: flex; flex-direction: column;
+    box-shadow: 4px 0 18px rgba(0,0,0,0.18); overflow-y: auto;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-header {
+    background: linear-gradient(135deg, #00A5EB 0%, #0082C2 100%);
+    color: #fff; padding: 18px 16px 14px;
+  }
+  .drawer-logo {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+    display: flex; align-items: center; justify-content: center; margin-bottom: 8px;
+  }
+  .drawer-header h2 { margin: 0; font-size: 16px; font-weight: 700; }
+  .drawer-header p { margin: 3px 0 0; font-size: 11.5px; opacity: 0.92; }
+  .drawer-section-label {
+    font-size: 11.5px; color: var(--text-sub); font-weight: 700; padding: 12px 14px 6px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .drawer-mini-btn {
+    border: 1px dashed #93C5FD; background: #F0F9FF; color: var(--blue-dark);
+    border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700;
+  }
+  .drawer-mini-btn:hover { background: #E0F2FE; }
+  .drawer-item {
+    display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: transparent;
+    padding: 9px 12px 9px 14px; text-align: left; font-size: 14px; color: #222; font-weight: 600;
+    cursor: pointer; user-select: none;
+  }
+  .drawer-item:hover { background: #F2F7FB; }
+  .drawer-item.active { background: #E6F3FC; color: var(--blue-dark); font-weight: 700; }
+  .drawer-item.sub-l1 {
+    padding: 7px 10px 7px 26px; font-size: 13px; font-weight: 600; color: #334155;
+  }
+  .drawer-item.sub-l2 {
+    padding: 6px 10px 6px 42px; font-size: 12.5px; font-weight: 500; color: #475569;
+  }
+  .drawer-item svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; flex-shrink: 0; }
+  .drawer-item-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer-count {
+    font-size: 10.5px; font-weight: 700; color: #475569; background: #F1F5F9;
+    padding: 1px 6px; border-radius: 999px; flex-shrink: 0;
+  }
+  .drawer-item.active .drawer-count { background: #BAE6FD; color: #0369A1; }
+  .drawer-folder-ops { display: inline-flex; gap: 1px; opacity: 0.72; flex-shrink: 0; }
+  .drawer-folder-ops button {
+    border: none; background: transparent; padding: 2px 4px; font-size: 11px; color: #64748B; border-radius: 4px;
+  }
+  .drawer-folder-ops button:hover { background: rgba(0,0,0,0.08); color: #0F172A; }
+  .drawer-divider { height: 1px; background: #EAEAEA; margin: 6px 0; }
+  .drawer-tree-children { border-left: 1.5px solid #E2E8F0; margin-left: 22px; }
+  .drawer-tree-children.l2 { margin-left: 34px; border-left-color: #CBD5E1; }
+  .drawer-arrow {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; font-size: 10px; color: #64748B;
+    transition: transform 0.16s ease; flex-shrink: 0; border-radius: 4px;
+  }
+  .drawer-arrow:hover { background: rgba(0,0,0,0.08); color: #0F172A; }
+  .drawer-arrow.open { transform: rotate(90deg); color: var(--blue-dark); }
+  .drawer-item.pinned-all {
+    background: #F0F9FF; color: #0369A1; font-weight: 700;
+    border-bottom: 1px dashed #BAE6FD; margin-bottom: 2px;
+  }
+  .drawer-item.pinned-all.active {
+    background: #E0F2FE; color: #0284C7;
+  }
+
+  /* ===== 메인 컨텐츠 영역 (PC 반응형 분할 지원) ===== */
+  .main-wrap { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 100%; }
+  .view-container { width: 100%; flex: 1; }
+  .hidden { display: none !important; }
+
+  @media (min-width: 1024px) {
+    .main-wrap.split-mode {
+      display: grid; grid-template-columns: 400px 1fr; align-items: start;
+      max-width: 1440px; margin: 0 auto; width: 100%;
+    }
+    .split-list-pane {
+      border-right: 1px solid #E5E7EB; min-height: calc(100vh - 54px); background: #FAFAFA;
+      position: sticky; top: 54px; max-height: calc(100vh - 54px); overflow-y: auto;
+    }
+    .split-detail-pane { min-height: calc(100vh - 54px); padding-bottom: 100px; }
+    .split-empty-hint { padding: 80px 24px; text-align: center; color: #777; }
+  }
+
+  /* ===== 검색 / 경로 / 정렬 / 일괄 이동 ===== */
+  .breadcrumb-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 7px 12px; background: #EFF6FF; border-bottom: 1px solid #DBEAFE; font-size: 12px; color: #1E3A8A;
+  }
+  .breadcrumb-bar .crumb { cursor: pointer; font-weight: 700; }
+  .breadcrumb-bar .crumb:hover { text-decoration: underline; }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px; background: #F3F8FC; border-bottom: 1px solid #DCEBF5;
+  }
+  .search-bar input {
+    flex: 1; border: 1px solid #C5DCEB; border-radius: 6px; padding: 7px 10px; background: #fff; outline: none;
+  }
+  .search-bar input:focus { border-color: var(--blue); }
+
+  .sort-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    padding: 7px 12px; background: #F8FAFC; border-bottom: 1px solid #E2E8F0; font-size: 12px;
+  }
+  .sort-bar-left, .sort-bar-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .sort-select {
+    border: 1px solid #CBD5E1; background: #fff; border-radius: 6px; padding: 4px 8px; font-size: 12px; font-weight: 600; color: #1E293B;
+  }
+
+  .chip-row {
+    display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; background: #fff;
+    border-bottom: 1px solid #EFEFEF; scrollbar-width: none; align-items: center;
+  }
+  .chip-row.sub-chip-row { background: #F8FAFC; padding: 6px 12px; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip-row-label { font-size: 11px; font-weight: 700; color: #64748B; white-space: nowrap; flex-shrink: 0; }
+  .chip {
+    border: none; background: var(--chip-bg); color: #2B2B2B; border-radius: 20px;
+    padding: 5px 12px; font-size: 12px; font-weight: 500; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+  }
+  .chip.active { background: #0EA5E9; color: #fff; font-weight: 700; }
+  .chip.l2.active { background: #0284C7; color: #fff; font-weight: 700; }
+  .chip-check {
+    width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,0.28); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 9px;
+  }
+  .chip-add { background: #fff; border: 1px dashed #94A3B8; color: #475569; padding: 4px 9px; }
+
+  .bulk-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    padding: 8px 12px; background: #EFF6FF; border-bottom: 1px solid #BFDBFE; font-size: 12px;
+  }
+  .bulk-bar.active { display: flex; }
+  .bulk-bar-left { display: flex; align-items: center; gap: 6px; font-weight: 700; color: #1E3A8A; }
+  .bulk-bar-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .row-sel-check { width: 18px; height: 18px; accent-color: var(--blue); cursor: pointer; flex-shrink: 0; }
+  .tool-btn.danger { background: #DC2626; color: #fff; border-color: #B91C1C; font-weight: 700; }
+  .tool-btn.danger:hover { background: #B91C1C; }
+
+  .recipe-list { background: #fff; }
+  .recipe-row {
+    display: flex; align-items: center; padding: 11px 10px; gap: 8px;
+    border-bottom: 1px solid #ECECEC; cursor: pointer; transition: background 0.12s;
+  }
+  .recipe-row:hover { background: #F5FAFD; }
+  .recipe-row.selected { background: #E6F3FC; }
+  .recipe-info { flex: 1; min-width: 0; }
+  .recipe-name { font-size: 14.5px; font-weight: 600; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recipe-meta { font-size: 11.5px; color: #777; margin-top: 2px; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+  .badge {
+    display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; font-weight: 600;
+    background: #EEF2F6; color: #475569;
+  }
+  .badge.blue { background: #E0F2FE; color: #0369A1; }
+  .badge.indigo { background: #E0E7FF; color: #3730A3; }
+  .badge.green { background: #ECFDF5; color: #047857; }
+  .fav-btn { background: none; border: none; padding: 4px; display: inline-flex; color: #777; }
+  .fav-btn.active { color: var(--blue); }
+  .empty-state { padding: 48px 20px; text-align: center; color: #777; }
+
+  .custom-order-ctrl { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .order-num-input {
+    width: 36px; border: 1px solid #CBD5E1; border-radius: 4px; padding: 2px 2px;
+    text-align: center; font-size: 11.5px; font-weight: 700; background: #fff;
+  }
+  .order-arrow-col { display: flex; flex-direction: column; line-height: 1; }
+  .order-arrow-btn {
+    border: 1px solid #CBD5E1; background: #F8FAFC; color: #334155;
+    font-size: 9px; padding: 1px 4px; border-radius: 3px; line-height: 1.1;
+  }
+  .order-arrow-btn:hover { background: #E0F2FE; border-color: var(--blue); color: var(--blue-dark); }
+
+  /* ===== 계산기 상세 화면 ===== */
+  .detail-inner { padding: 10px 10px 110px; max-width: 920px; margin: 0 auto; }
+
+  .ext-toolbar {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between;
+    background: #F5F9FC; border: 1px solid #D9EAF4; border-radius: 6px;
+    padding: 7px 8px; margin-bottom: 10px; font-size: 12px;
+  }
+  .ext-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .mode-toggle {
+    display: inline-flex; border: 1px solid #9ECAE3; border-radius: 5px; overflow: hidden; background: #fff;
+  }
+  .mode-toggle button {
+    border: none; background: transparent; padding: 5px 9px; font-size: 12px; font-weight: 600; color: #555;
+  }
+  .mode-toggle button.active { background: var(--blue); color: #fff; }
+  .tool-select, .tool-btn {
+    border: 1px solid #C6D8E4; background: #fff; border-radius: 5px; padding: 4px 8px; font-size: 12px; color: #2B3A42;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .tool-btn:hover { background: #EBF5FB; border-color: var(--blue); }
+  .tool-btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 600; }
+  .tool-btn.primary:hover { background: var(--blue-dark); }
+  .tool-btn.subtle { background: #F8FAFC; color: #475569; }
+  .mult-pill {
+    background: #E0F2FE; color: #0369A1; font-weight: 700; padding: 4px 8px; border-radius: 12px; font-size: 12px;
+  }
+  .mult-pill.changed { background: #FEF3C7; color: #B45309; }
+
+  .calc-top-grid {
+    display: grid; grid-template-columns: 1.1fr 1fr auto; gap: 10px; align-items: end;
+    margin: 6px 2px 12px;
+  }
+  .calc-field label {
+    display: block; text-align: center; font-size: 13px; color: #555; margin-bottom: 5px; font-weight: 500;
+  }
+  .spinner-wrap { position: relative; }
+  .spinner-select {
+    width: 100%; border: none; border-bottom: 1px solid #BDBDBD; background: transparent;
+    padding: 9px 22px 9px 6px; font-size: 16px; font-weight: 500; text-align: center; text-align-last: center;
+    appearance: none; -webkit-appearance: none; outline: none; cursor: pointer;
+  }
+  .spinner-wrap::after {
+    content: ""; position: absolute; right: 4px; bottom: 8px;
+    width: 0; height: 0; border-left: 8px solid transparent; border-top: 8px solid #8D8D8D; transform: rotate(90deg);
+    pointer-events: none;
+  }
+  .weight-box {
+    width: 100%; border: 1.5px solid #555; border-radius: 3px; background: #fff;
+    padding: 10px 8px; font-size: 17px; font-weight: 600; text-align: center; outline: none;
+  }
+  .weight-box:focus { border-color: var(--blue); }
+  .btn-calc {
+    background: #DFDFDF; color: #222; border: 1px solid #CECECE; border-radius: 3px;
+    padding: 11px 22px; font-size: 15px; font-weight: 600; min-width: 78px;
+  }
+  .btn-calc:hover { background: #D2D2D2; }
+
+  .recipe-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--blue-border); border-radius: 2px; }
+  table.app-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  table.app-table th {
+    background: var(--blue); color: #fff; font-weight: 700; font-size: 14px;
+    padding: 7px 6px; border-right: 1px solid #2BA9E2; text-align: center;
+  }
+  table.app-table th.col-no { width: 34px; }
+  table.app-table th.col-name { width: 31%; }
+  table.app-table th.col-ratio { width: 22%; }
+  table.app-table th.col-calc { width: 25%; }
+  table.app-table th:last-child { border-right: none; width: 62px; }
+  table.app-table td.no-cell { font-size: 12px; color: #64748B; font-weight: 700; }
+  .row-ops-cell { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .row-del-btn {
+    border: none; background: transparent; color: #DC2626;
+    font-size: 13px; font-weight: 700; padding: 2px 5px; border-radius: 4px; cursor: pointer;
+  }
+  .row-del-btn:hover { background: #FEE2E2; }
+  table.app-table td {
+    border-top: 1px solid #C6D8E4; border-right: 1px solid #CFD8DC;
+    padding: 4px 5px; text-align: center; font-size: 14px; vertical-align: middle;
+  }
+  table.app-table td:last-child { border-right: none; }
+  table.app-table tbody tr:nth-child(odd) { background: var(--row-odd); }
+  table.app-table tbody tr:nth-child(even) { background: var(--row-even); }
+  table.app-table tbody tr.is-checked td { opacity: 0.52; text-decoration: line-through; }
+  table.app-table tbody tr.is-checked td:last-child { text-decoration: none; opacity: 1; }
+  table.app-table tbody tr.is-anchor { box-shadow: inset 3px 0 0 var(--blue); }
+
+  .cell-input {
+    width: 100%; border: 1px solid transparent; background: transparent;
+    padding: 4px 3px; text-align: center; font-size: 14px; border-radius: 3px; outline: none;
+  }
+  .cell-input:focus, .cell-input:hover { background: rgba(255,255,255,0.75); border-color: #90CAF9; }
+  .cell-input.name-txt { font-weight: 500; color: #222; }
+  .cell-input.val-txt { font-weight: 700; color: var(--blue-dark); }
+  .cell-unit-wrap { display: flex; align-items: center; justify-content: center; gap: 2px; }
+  .unit-mini { border: none; background: transparent; font-size: 11px; color: #555; padding: 1px; cursor: pointer; flex-shrink: 0; max-width: 36px; }
+  .edit-mode-active .cell-input { background: rgba(255,255,255,0.72); border-color: #CBD5E1; }
+
+  table.app-table tfoot tr { background: var(--blue-row); font-weight: 700; border-top: 1.5px solid var(--blue-border); }
+  table.app-table tfoot td { padding: 7px 6px; border-top: 1.5px solid var(--blue-border); }
+  table.app-table tfoot td.sum-val { color: var(--blue-dark); font-size: 15px; }
+
+  .row-check { width: 17px; height: 17px; accent-color: var(--blue); cursor: pointer; vertical-align: middle; }
+  .row-del-btn { border: none; background: transparent; color: #B91C1C; font-size: 14px; padding: 2px 4px; cursor: pointer; }
+
+  .hide-ratio-col .col-ratio, .hide-ratio-col td.ratio-cell, .hide-ratio-col td.sum-ratio-cell { display: none; }
+  .hide-ratio-col th.col-name { width: 48%; }
+  .hide-ratio-col th.col-calc { width: 38%; }
+
+  .table-actions-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; margin: 10px 0 14px;
+  }
+  .table-actions-left { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .table-actions-hint { font-size: 11.5px; color: #64748B; }
+  .sub-card {
+    border: 1.5px solid #9ECAE3; border-radius: 8px; background: #fff;
+    padding: 10px 12px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,149,217,0.06);
+  }
+  .sub-card.is-locked { border-color: #CBD5E1; background: #FAFBFD; }
+  .sub-card-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .sub-card-title-wrap { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 180px; }
+  .sub-badge {
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: #E0F2FE; color: #0369A1; white-space: nowrap; flex-shrink: 0;
+  }
+  .sub-badge.locked { background: #F1F5F9; color: #475569; }
+  .sub-name-input {
+    border: 1px solid transparent; background: transparent; font-size: 15px; font-weight: 700;
+    color: #0F172A; padding: 3px 6px; border-radius: 4px; flex: 1; min-width: 120px; outline: none;
+  }
+  .sub-name-input:hover, .sub-name-input:focus { border-color: #90CAF9; background: #F0F9FF; }
+  .sub-card-ops { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .sub-lock-btn {
+    border: 1px solid #0095D9; background: #0095D9; color: #fff;
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700;
+  }
+  .sub-lock-btn.locked { background: #fff; color: #475569; border-color: #CBD5E1; }
+  .sub-meta-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap; font-size: 12.5px; color: #475569; margin-bottom: 6px;
+  }
+  .sub-subtotal-wrap { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .sub-subtotal-input {
+    width: 96px; border: 1px solid #CBD5E1; border-radius: 4px; padding: 3px 6px;
+    text-align: right; font-weight: 700; color: #0F172A; background: #fff;
+  }
+  .sub-memo-box {
+    width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid #D5E8F5;
+    border-radius: 4px; padding: 7px 10px; font-size: 13px; background: #F8FCFF;
+    resize: vertical; outline: none;
+  }
+  .sub-memo-box:focus { border-color: var(--blue); }
+
+  .memo-section { margin-top: 16px; }
+  .memo-label { font-size: 14px; color: #444; font-weight: 500; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .memo-box {
+    width: 100%; min-height: 54px; background: var(--blue-light); border: 1px solid #D5E8F5;
+    border-radius: 3px; padding: 10px 12px; font-size: 14px; color: #222; resize: vertical; outline: none;
+  }
+  .meta-field label { display: block; font-size: 11.5px; color: #64748B; margin-bottom: 3px; font-weight: 600; }
+  .meta-field input, .meta-field select { width: 100%; border: 1px solid #CBD5E1; border-radius: 4px; padding: 6px 8px; background: #fff; font-size: 13px; }
+
+  .summary-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 35;
+    background: #1E293B; color: #fff; padding: 8px 14px;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.18); font-size: 12.5px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  @media (min-width: 1024px) { .summary-bar.with-split { left: 400px; } }
+  .summary-items { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex: 1; }
+  .summary-chip { background: rgba(255,255,255,0.11); padding: 3px 8px; border-radius: 5px; white-space: nowrap; }
+  .summary-grand { font-size: 15px; font-weight: 800; color: #7DD3FC; white-space: nowrap; }
+
+  .data-screen { padding: 14px; max-width: 720px; margin: 0 auto; background: #F4F5F7; min-height: calc(100vh - 54px); }
+  .data-card {
+    background: #fff; border-radius: 10px; padding: 18px 16px; margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .data-card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; color: #111; }
+  .data-card p.desc { margin: 0 0 14px; font-size: 13px; color: #555; }
+  .btn-app-blue { width: 100%; background: var(--blue); color: #fff; border: none; border-radius: 6px; padding: 12px; font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+  .btn-app-outline { width: 100%; background: #fff; color: var(--blue-dark); border: 1.5px solid var(--blue); border-radius: 6px; padding: 11px; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .btn-app-dark { width: 100%; background: #1E293B; color: #fff; border: none; border-radius: 6px; padding: 12px; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .option-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; font-size: 12.5px; }
+  .option-box label { display: flex; align-items: center; gap: 6px; margin: 4px 0; cursor: pointer; }
+
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 150; align-items: center; justify-content: center; padding: 12px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: #fff; border-radius: 10px; width: 100%; max-width: 780px; max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 36px rgba(0,0,0,0.28); }
+  .modal.narrow { max-width: 460px; }
+  .modal-head { background: var(--blue); color: #fff; padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+  .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+  .modal-foot { padding: 10px 16px; border-top: 1px solid #E5E7EB; display: flex; justify-content: flex-end; gap: 8px; background: #F9FAFB; flex-wrap: wrap; }
+
+  .tab-bar { display: flex; border-bottom: 1px solid #D1D5DB; margin-bottom: 12px; }
+  .tab-btn { flex: 1; padding: 9px; border: none; background: transparent; font-weight: 600; color: #64748B; border-bottom: 2.5px solid transparent; }
+  .tab-btn.active { color: var(--blue-dark); border-bottom-color: var(--blue); }
+  .drop-zone { border: 2px dashed #7DD3FC; background: #F0F9FF; border-radius: 8px; padding: 24px 14px; text-align: center; color: #0369A1; cursor: pointer; }
+  .scan-preview-img { max-width: 100%; max-height: 220px; border-radius: 6px; border: 1px solid #CBD5E1; margin-top: 10px; }
+  .scan-textarea { width: 100%; min-height: 150px; border: 1px solid #CBD5E1; border-radius: 6px; padding: 10px; font-size: 13px; line-height: 1.5; resize: vertical; }
+  .status-banner { padding: 8px 12px; border-radius: 6px; font-size: 12.5px; margin-top: 8px; background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; }
+  .status-banner.error { background: #FEF2F2; color: #991B1B; border-color: #FECACA; }
+  .status-banner.ok { background: #ECFDF5; color: #065F46; border-color: #A7F3D0; }
+
+  #printOverlay { display: none; position: fixed; inset: 0; z-index: 200; background: #E5E7EB; flex-direction: column; overflow-y: auto; }
+  #printOverlay.open { display: flex; }
+  .print-toolbar { position: sticky; top: 0; z-index: 10; background: #1E293B; color: #fff; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .print-toggles { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12.5px; align-items: center; }
+  .print-sheet-wrap { padding: 18px 12px 40px; flex: 1; display: flex; justify-content: center; }
+  .print-sheet { background: #fff; color: #000; width: 210mm; max-width: 100%; min-height: 270mm; padding: 14mm 14mm 16mm; box-shadow: 0 4px 20px rgba(0,0,0,0.16); font-size: 13px; }
+  .print-sheet.big-font { font-size: 16.5px; }
+  .p-header { border-bottom: 2.5px solid #000; padding-bottom: 10px; margin-bottom: 14px; }
+  .p-title-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .p-title { margin: 0; font-size: 23px; font-weight: 800; }
+  .p-badge { border: 1.5px solid #000; padding: 2px 8px; font-weight: 700; font-size: 12px; }
+  .p-section { margin-bottom: 16px; break-inside: avoid; }
+  .p-sec-title { font-size: 1.08em; font-weight: 800; background: #EFEFEF; border: 1.5px solid #000; border-bottom: none; padding: 5px 10px; display: flex; justify-content: space-between; }
+  .p-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; }
+  .p-table th, .p-table td { border: 1px solid #000; padding: 6px 8px; text-align: center; }
+  .p-table th { background: #E5E5E5; font-weight: 800; }
+  .p-table td.left { text-align: left; }
+  .p-table td.right { text-align: right; font-weight: 700; }
+  .p-checkbox { display: inline-block; width: 15px; height: 15px; border: 1.8px solid #000; vertical-align: middle; }
+  .p-sheet-grand { border: 2px solid #000; padding: 8px 12px; margin-bottom: 14px; display: flex; justify-content: space-between; font-weight: 800; background: #F3F3F3; }
+  .p-memo-box { border: 1.5px solid #000; padding: 10px 12px; min-height: 70px; white-space: pre-wrap; }
+  .p-hide-ratio .p-col-ratio, .p-hide-check .p-col-check, .p-hide-meta .p-meta-block { display: none; }
+
+  .toast {
+    position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: rgba(30,41,59,0.95); color: #fff; padding: 9px 18px; border-radius: 20px;
+    font-size: 13px; z-index: 600; opacity: 0; pointer-events: none; transition: all 0.22s;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .sum-val-input {
+    width: 100%; max-width: 110px; margin: 0 auto; font-weight: 800; color: var(--blue-dark);
+    font-size: 15px; background: rgba(255,255,255,0.72); border: 1.5px solid #90CAF9; border-radius: 4px; padding: 3px 4px; text-align: center;
+  }
+
+  #weighOverlay { display: none; position: fixed; inset: 0; z-index: 210; background: #F8FAFC; flex-direction: column; overflow: hidden; }
+  #weighOverlay.open { display: flex; }
+  .weigh-toolbar { background: #0F172A; color: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .weigh-head-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+  .weigh-title { font-size: 18px; font-weight: 800; margin: 0; }
+  .weigh-ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .weigh-ctrl-btn { border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.1); color: #fff; border-radius: 6px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+  .weigh-ctrl-btn.active { background: var(--blue); border-color: var(--blue); }
+  .weigh-ctrl-btn.exit { background: #DC2626; border-color: #DC2626; }
+  .weigh-body { flex: 1; overflow-y: auto; padding: 14px 12px 92px; }
+  .weigh-wrap { max-width: 960px; margin: 0 auto; }
+  .weigh-card { background: #fff; border: 2px solid #CBD5E1; border-radius: 10px; overflow: hidden; margin-bottom: 16px; }
+  .weigh-card-head { background: var(--blue); color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; font-weight: 800; }
+  .weigh-table { width: 100%; border-collapse: collapse; }
+  .weigh-table th { background: #E2E8F0; color: #1E293B; padding: 9px 10px; font-weight: 800; border-bottom: 2px solid #CBD5E1; text-align: center; font-size: 0.85em; }
+  .weigh-table td { padding: 12px 10px; border-bottom: 1px solid #E2E8F0; vertical-align: middle; }
+  .weigh-table tbody tr.is-checked td { background: #E2E8F0; color: #64748B; text-decoration: line-through; opacity: 0.65; }
+  .weigh-table tbody tr.is-checked td.weigh-check-cell { text-decoration: none; opacity: 1; }
+  .weigh-name-cell { font-weight: 700; color: #0F172A; }
+  .weigh-num-cell { text-align: right; font-weight: 900; color: #0369A1; white-space: nowrap; }
+  .weigh-check-cell { width: 64px; text-align: center; padding: 0 !important; }
+  .weigh-check-label { display: flex; align-items: center; justify-content: center; min-height: 52px; cursor: pointer; }
+  .weigh-check { width: 26px; height: 26px; accent-color: var(--ok); cursor: pointer; }
+  .weigh-grand-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 215; background: #0F172A; color: #fff; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; }
+  .weigh-grand-val { font-size: 22px; color: #7DD3FC; }
+  #weighOverlay.font-md .weigh-body { font-size: 16px; }
+  #weighOverlay.font-lg .weigh-body { font-size: 21px; }
+  #weighOverlay.font-xl .weigh-body { font-size: 26px; }
+  #weighOverlay.hide-ratio .weigh-ratio-col { display: none; }
+
+  #lockOverlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: linear-gradient(135deg, #00A5EB 0%, #007CB5 100%);
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .lock-card { background: #fff; width: 100%; max-width: 340px; border-radius: 16px; padding: 28px 24px 24px; text-align: center; box-shadow: 0 18px 40px rgba(0,0,0,0.25); }
+  .lock-icon { width: 60px; height: 60px; border-radius: 16px; margin: 0 auto 14px; background: #E6F3FC; color: var(--blue-dark); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .lock-input { width: 100%; border: 2px solid #CBD5E1; border-radius: 8px; padding: 12px 14px; font-size: 20px; letter-spacing: 6px; text-align: center; outline: none; margin-bottom: 10px; }
+  .lock-err { min-height: 18px; font-size: 12.5px; color: var(--danger); margin-bottom: 10px; font-weight: 600; }
+  .lock-btn { width: 100%; border: none; border-radius: 8px; background: var(--blue); color: #fff; padding: 13px; font-size: 15.5px; font-weight: 700; }
+  .admin-pw-box { background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; margin-top: 12px; }
+  .admin-pw-box input { width: 100%; border: 1px solid #CBD5E1; border-radius: 4px; padding: 7px 9px; margin-bottom: 6px; background: #fff; }
+
+  @page { size: A4 portrait; margin: 11mm; }
+  @media print {
+    body { background: #fff !important; }
+    #app, .drawer, .drawer-backdrop, .modal-backdrop, .toast, .print-toolbar, #weighOverlay, #lockOverlay { display: none !important; }
+    #printOverlay { display: block !important; position: static !important; background: #fff !important; overflow: visible !important; }
+    .print-sheet-wrap { padding: 0 !important; display: block !important; }
+    .print-sheet { width: 100% !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="app-bar" id="appBar">
+    <div class="app-bar-left" id="appBarLeft"></div>
+    <div class="app-bar-right" id="appBarRight"></div>
+  </header>
+  <div class="main-wrap" id="mainWrap">
+    <div class="view-container" id="mainView"></div>
+    <div class="view-container hidden" id="detailPane"></div>
+  </div>
+</div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<nav class="drawer" id="drawer" aria-label="메뉴">
+  <div class="drawer-header">
+    <div class="drawer-logo">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6">
+        <ellipse cx="10" cy="10" rx="6" ry="3.2"/>
+        <path d="M4 10v2.2c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2V10"/>
+        <ellipse cx="14.5" cy="14.5" rx="5.5" ry="2.8"/>
+        <path d="M9 14.5v2c0 1.5 2.5 2.8 5.5 2.8s5.5-1.3 5.5-2.8v-2"/>
+      </svg>
+    </div>
+    <h2>제과제빵 재료계산기 Pro</h2>
+    <p>작업장 → 대분류 → 중분류(3단 폴더)</p>
+  </div>
+  <div id="drawerDynamicContent"></div>
+  <div class="drawer-divider"></div>
+  <button class="drawer-item" id="drawerScanBtn">
+    <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M20 7V5a1 1 0 0 0-1-1h-2M4 17v2a1 1 0 0 0 1 1h2M20 17v2a1 1 0 0 1-1 1h-2"/><rect x="7" y="9" width="10" height="6" rx="1"/></svg>레시피 가져오기 / 스캔
+  </button>
+  <button class="drawer-item" data-nav="data">
+    <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5V4z"/><path d="M8 4v5h7V4M9 20v-6h6v6"/></svg>설정 / 데이터 관리
+  </button>
+  <button class="drawer-item" id="drawerSettingsBtn">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>환경 설정 (연동/API)
+  </button>
+</nav>
+
+<div class="summary-bar hidden" id="summaryBar"></div>
+
+<input type="file" id="hiddenImportReplace" accept=".bak,.json,.txt" class="hidden">
+<input type="file" id="hiddenImportFriend" accept=".bak,.json,.txt" class="hidden">
+<input type="file" id="hiddenImportFull" accept=".json,.bak" class="hidden">
+<input type="file" id="hiddenImportWorkspace" accept=".json,.bak" class="hidden">
+<input type="file" id="scanImageInput" accept="image/*" class="hidden">
+
+<div class="modal-backdrop" id="scanModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📷 레시피 가져오기 / AI 스캔</h3>
+      <button class="icon-btn" onclick="UI.closeModal('scanModal')">✕</button>
+    </div>
+    <div class="modal-body" id="scanModalBody"></div>
+    <div class="modal-foot" id="scanModalFoot"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <h3>⚙️ 환경 설정</h3>
+      <button class="icon-btn" onclick="UI.closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="modal-body" id="settingsBody"></div>
+    <div class="modal-foot">
+      <button class="tool-btn" onclick="UI.closeModal('settingsModal')">닫기</button>
+      <button class="tool-btn primary" id="saveSettingsBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="recipeMetaModal">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <h3 id="recipeMetaModalTitle">새 레시피 추가</h3>
+      <button class="icon-btn" onclick="UI.closeModal('recipeMetaModal')">✕</button>
+    </div>
+    <div class="modal-body" id="recipeMetaModalBody"></div>
+    <div class="modal-foot">
+      <button class="tool-btn" onclick="UI.closeModal('recipeMetaModal')">취소</button>
+      <button class="tool-btn primary" id="saveRecipeMetaBtn">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="bulkMoveModal">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <h3>📁 선택 레시피 일괄 폴더 이동</h3>
+      <button class="icon-btn" onclick="UI.closeModal('bulkMoveModal')">✕</button>
+    </div>
+    <div class="modal-body" id="bulkMoveBody"></div>
+    <div class="modal-foot">
+      <button class="tool-btn" onclick="UI.closeModal('bulkMoveModal')">취소</button>
+      <button class="tool-btn primary" id="confirmBulkMoveBtn">이동 적용</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="friendShareModal">
+  <div class="modal narrow">
+    <div class="modal-head">
+      <h3>공유할 레시피 선택</h3>
+      <button class="icon-btn" onclick="UI.closeModal('friendShareModal')">✕</button>
+    </div>
+    <div class="modal-body" id="friendShareBody"></div>
+    <div class="modal-foot">
+      <button class="tool-btn" onclick="UI.closeModal('friendShareModal')">취소</button>
+      <button class="tool-btn primary" id="confirmFriendExportBtn">.bak 내보내기</button>
+    </div>
+  </div>
+</div>
+
+<div id="printOverlay">
+  <div class="print-toolbar">
+    <div class="print-toggles">
+      <label><input type="checkbox" id="ptRatio" checked> 배합비(%)</label>
+      <label><input type="checkbox" id="ptCheck" checked> 체크박스(□)</label>
+      <label><input type="checkbox" id="ptBig"> 큰 글씨 모드</label>
+      <label><input type="checkbox" id="ptMeta" checked> 메모 포함</label>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="tool-btn" onclick="PrintForm.close()">← 화면으로 돌아가기</button>
+      <button class="tool-btn primary" onclick="window.print()">🖨️ 인쇄 / PDF 저장</button>
+    </div>
+  </div>
+  <div class="print-sheet-wrap">
+    <div class="print-sheet" id="printSheet"></div>
+  </div>
+</div>
+
+<div id="weighOverlay" class="font-lg hide-ratio">
+  <div class="weigh-toolbar">
+    <div class="weigh-head-info">
+      <h2 class="weigh-title" id="weighTitle">계량 모드</h2>
+      <span class="badge blue" id="weighBadge"></span>
+    </div>
+    <div class="weigh-ctrl-group">
+      <button class="weigh-ctrl-btn" id="weighRatioToggle" onclick="WeighMode.toggleRatio()">비율(%)</button>
+      <button class="weigh-ctrl-btn" id="weighFontMd" onclick="WeighMode.setFont('md')">보통</button>
+      <button class="weigh-ctrl-btn active" id="weighFontLg" onclick="WeighMode.setFont('lg')">크게</button>
+      <button class="weigh-ctrl-btn" id="weighFontXl" onclick="WeighMode.setFont('xl')">특대</button>
+      <button class="weigh-ctrl-btn" onclick="WeighMode.uncheckAll()">체크 해제</button>
+      <button class="weigh-ctrl-btn exit" onclick="WeighMode.close()">✕ 나가기</button>
+    </div>
+  </div>
+  <div class="weigh-body" id="weighBody"></div>
+  <div class="weigh-grand-bar" id="weighGrandBar"></div>
+</div>
+
+<div id="lockOverlay">
+  <div class="lock-card">
+    <div class="lock-icon">🔒</div>
+    <h2>제과제빵 재료계산기 Pro</h2>
+    <p>화면 비밀번호를 입력해 주세요</p>
+    <input type="password" inputmode="numeric" id="lockPwInput" class="lock-input" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter')AppLock.unlock()">
+    <div class="lock-err" id="lockErr"></div>
+    <button class="lock-btn" onclick="AppLock.unlock()">잠금 해제</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================================
+ * 1. 공통 유틸리티 & 저장소
+ * ========================================================================== */
+const Utils = {
+  uid(prefix = 'id') {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  },
+  esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  },
+  todayCompact() {
+    const d = new Date();
+    return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  },
+  todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  },
+  toNum(v, fallback = 0) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
+    const cleaned = String(v ?? '').replace(/,/g, '').trim();
+    const n = parseFloat(cleaned);
+    return Number.isFinite(n) ? n : fallback;
+  },
+  cleanZero(n) { return Math.abs(n) < 1e-9 ? 0 : n; },
+  downloadBlob(content, filename, mime = 'application/json;charset=utf-8') {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+  },
+  dedupeName(name, existingNamesSet) {
+    const base = String(name || '새 레시피').trim();
+    if (!existingNamesSet.has(base)) return base;
+    let i = 1;
+    while (existingNamesSet.has(`${base} (${i})`)) i++;
+    return `${base} (${i})`;
+  },
+  showToast(msg, ms = 2400) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(Utils._toastTimer);
+    Utils._toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+};
+
+const Storage = {
+  KEY: 'baking_calc_pro_v3_state',
+  KEY_API: 'baking_calc_pro_v1_gemini_key',
+  KEY_MODEL: 'baking_calc_pro_v1_gemini_model',
+  KEY_APP_PW: 'baking_calc_pro_v1_app_pw',
+  KEY_SYNC_ROOM: 'baking_calc_pro_v1_sync_room',
+  KEY_SYNC_ENABLED: 'baking_calc_pro_v1_sync_enabled',
+  DB_NAME: 'baking_calc_pro_idb',
+  STORE: 'kv',
+
+  save(state) {
+    const json = JSON.stringify(state);
+    try { localStorage.setItem(this.KEY, json); } catch (e) {}
+    this.idbSet(this.KEY, json).catch(() => {});
+  },
+  async load() {
+    try {
+      const raw = localStorage.getItem(this.KEY) || localStorage.getItem('baking_calc_pro_v2_state') || localStorage.getItem('baking_calc_pro_v1_state');
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    try {
+      const rawIdb = await this.idbGet(this.KEY);
+      if (rawIdb) return JSON.parse(rawIdb);
+    } catch (e) {}
+    return null;
+  },
+  getApiKey() {
+    const fixed = (window.FIXED_GEMINI_API_KEY || '').trim();
+    if (fixed) return fixed;
+    try { return (localStorage.getItem(this.KEY_API) || '').trim(); } catch (e) { return ''; }
+  },
+  setApiKey(k) { try { localStorage.setItem(this.KEY_API, (k || '').trim()); } catch (e) {} },
+  getGeminiModel() {
+    try { return (localStorage.getItem(this.KEY_MODEL) || '').trim(); } catch (e) { return ''; }
+  },
+  setGeminiModel(m) {
+    try {
+      const v = (m || '').trim();
+      if (v) localStorage.setItem(this.KEY_MODEL, v);
+      else localStorage.removeItem(this.KEY_MODEL);
+    } catch (e) {}
+  },
+  getAppPassword() {
+    try { const s = localStorage.getItem(this.KEY_APP_PW); return s && s.length > 0 ? s : '0000'; } catch (e) { return '0000'; }
+  },
+  setAppPassword(pw) { try { localStorage.setItem(this.KEY_APP_PW, String(pw || '').trim()); } catch (e) {} },
+  getSyncRoom() {
+    try { const v = (localStorage.getItem(this.KEY_SYNC_ROOM) || '').trim(); return v || 'haewooldang-main'; } catch (e) { return 'haewooldang-main'; }
+  },
+  setSyncRoom(room) {
+    const clean = String(room || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_') || 'haewooldang-main';
+    try { localStorage.setItem(this.KEY_SYNC_ROOM, clean); } catch (e) {}
+    return clean;
+  },
+  isSyncEnabled() {
+    try { const v = localStorage.getItem(this.KEY_SYNC_ENABLED); return v === null ? true : v === 'true'; } catch (e) { return true; }
+  },
+  setSyncEnabled(enabled) { try { localStorage.setItem(this.KEY_SYNC_ENABLED, enabled ? 'true' : 'false'); } catch (e) {} },
+  _openIdb() {
+    return new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('No IDB'));
+      const req = indexedDB.open(this.DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(this.STORE);
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  },
+  async idbSet(k, v) {
+    const db = await this._openIdb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(this.STORE, 'readwrite');
+      tx.objectStore(this.STORE).put(v, k);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  },
+  async idbGet(k) {
+    const db = await this._openIdb();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(this.STORE, 'readonly');
+      const req = tx.objectStore(this.STORE).get(k);
+      req.onsuccess = () => res(req.result || null);
+      req.onerror = () => rej(req.error);
+    });
+  }
+};
+
+/* ==========================================================================
+ * 2. 전역 상태 — 3단 계층 폴더 (작업장 -> 대분류 -> 중분류)
+ * ========================================================================== */
+const UNITS = ['g', 'ml', 'kg', 'L', '개', '꼬집', '큰술', '작은술', '봉', '장'];
+const MASS_FACTOR = { g: 1, kg: 1000, ml: 1, L: 1000 };
+
+function createSeedState() {
+  return {
+    workspaces: [],
+    folderTree: {},
+    categories: [],
+    recipes: [],
+    settings: {
+      precision: 'app',
+      ratioBasis: 'app',
+      countMlAsGram: true,
+      toppingExportMode: 'merge',
+      sortMode: 'newest'
+    },
+    lastModifiedAt: 0,
+    lastModifiedBy: ''
+  };
+}
+
+let State = createSeedState();
+let AppView = {
+  nav: 'all',
+  selectedWorkspace: '__all__',
+  selectedCategory: '전체',
+  selectedSubCategory: '전체',
+  searchQuery: '',
+  activeRecipeId: null,
+  selectedIds: new Set(),
+  editMode: false,
+  hideRatio: false,
+  isDesktop: window.innerWidth >= 1024,
+  expandedWs: new Set(),
+  expandedCat: new Set()
+};
+
+const FolderTree = {
+  ensureWs(ws) {
+    if (!ws) return;
+    if (!State.workspaces.includes(ws)) State.workspaces.push(ws);
+    if (!State.folderTree) State.folderTree = {};
+    if (!State.folderTree[ws]) State.folderTree[ws] = {};
+  },
+  ensureCat(ws, cat) {
+    if (!cat) return;
+    if (!State.categories.includes(cat)) State.categories.push(cat);
+    if (ws) {
+      this.ensureWs(ws);
+      if (!State.folderTree[ws][cat]) State.folderTree[ws][cat] = [];
+    }
+  },
+  ensureSub(ws, cat, sub) {
+    if (!sub || !cat) return;
+    this.ensureCat(ws, cat);
+    if (ws) {
+      if (!Array.isArray(State.folderTree[ws][cat])) State.folderTree[ws][cat] = [];
+      if (!State.folderTree[ws][cat].includes(sub)) State.folderTree[ws][cat].push(sub);
+    }
+  },
+  getCategoriesForWs(ws) {
+    const set = new Set();
+    if (ws && ws !== '__all__' && ws !== '__unassigned__') {
+      Object.keys((State.folderTree && State.folderTree[ws]) || {}).forEach(c => set.add(c));
+      State.recipes.forEach(r => { if (r.workspace === ws && r.category) set.add(r.category); });
+    } else if (ws === '__unassigned__') {
+      State.recipes.forEach(r => { if (!(r.workspace || '').trim() && r.category) set.add(r.category); });
+    } else {
+      State.categories.forEach(c => set.add(c));
+      Object.values(State.folderTree || {}).forEach(m => Object.keys(m || {}).forEach(c => set.add(c)));
+      State.recipes.forEach(r => { if (r.category) set.add(r.category); });
+    }
+    return [...set];
+  },
+  getSubsForWsCat(ws, cat) {
+    const set = new Set();
+    if (!cat || cat === '전체' || cat === '__uncat__') return [];
+    if (ws && ws !== '__all__' && ws !== '__unassigned__') {
+      const arr = State.folderTree?.[ws]?.[cat] || [];
+      arr.forEach(s => set.add(s));
+      State.recipes.forEach(r => { if (r.workspace === ws && r.category === cat && r.subCategory) set.add(r.subCategory); });
+    } else if (ws === '__unassigned__') {
+      State.recipes.forEach(r => { if (!(r.workspace || '').trim() && r.category === cat && r.subCategory) set.add(r.subCategory); });
+    } else {
+      Object.values(State.folderTree || {}).forEach(m => {
+        if (m && Array.isArray(m[cat])) m[cat].forEach(s => set.add(s));
+      });
+      State.recipes.forEach(r => { if (r.category === cat && r.subCategory) set.add(r.subCategory); });
+    }
+    return [...set];
+  },
+  rebuildFromRecipes() {
+    if (!State.folderTree) State.folderTree = {};
+    State.workspaces.forEach(w => { if (!State.folderTree[w]) State.folderTree[w] = {}; });
+    State.recipes.forEach(r => {
+      if (r.workspace) this.ensureWs(r.workspace);
+      if (r.category) this.ensureCat(r.workspace, r.category);
+      if (r.category && r.subCategory) this.ensureSub(r.workspace, r.category, r.subCategory);
+    });
+  }
+};
+
+/* ==========================================================================
+ * 3. Firebase Realtime Database 실시간 양방향 동기화
+ * ========================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCDposV3j9Vj8dLm4iQLsx9TupJhn_tCWA",
+  authDomain: "bakery-sync-52fa4.firebaseapp.com",
+  databaseURL: "https://bakery-sync-52fa4-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "bakery-sync-52fa4",
+  storageBucket: "bakery-sync-52fa4.firebasestorage.app",
+  messagingSenderId: "445144272758",
+  appId: "1:445144272758:web:bbbe5181fc707c3d1e7457",
+  measurementId: "G-JPYMFQPC9Q"
+};
+
+const CloudSync = {
+  db: null, ref: null, clientId: Utils.uid('dev'), status: 'offline', lastError: '',
+  _suppressRemote: false, _pushTimer: null, _initialized: false,
+
+  setStatus(st, errMsg = '') { this.status = st; this.lastError = errMsg || ''; this.updateBadge(); },
+  updateBadge() {
+    const el = document.getElementById('syncStatusPill');
+    if (!el) return;
+    const room = Storage.getSyncRoom();
+    el.className = `sync-pill ${this.status}`;
+    if (!Storage.isSyncEnabled()) el.innerHTML = `<span class="sync-dot"></span><span>연동 꺼짐</span>`;
+    else if (this.status === 'synced') el.innerHTML = `<span class="sync-dot"></span><span>실시간 연동 · ${Utils.esc(room)}</span>`;
+    else if (this.status === 'syncing') el.innerHTML = `<span class="sync-dot"></span><span>동기화 중...</span>`;
+    else if (this.status === 'error') el.innerHTML = `<span class="sync-dot"></span><span>연동 오류</span>`;
+    else el.innerHTML = `<span class="sync-dot"></span><span>오프라인/대기</span>`;
+  },
+  _sanitize(obj) { return JSON.parse(JSON.stringify(obj ?? null)); },
+  _hasActiveFocus() {
+    const ae = document.activeElement;
+    if (!ae) return false;
+    if (document.getElementById('weighOverlay')?.classList.contains('open')) return false;
+    return ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName);
+  },
+  init() {
+    if (!Storage.isSyncEnabled()) { this.setStatus('offline'); return; }
+    if (!window.firebase || !FIREBASE_CONFIG.databaseURL) { this.setStatus('error', 'Firebase SDK 로드 실패'); return; }
+    try {
+      if (!this._initialized) {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        this.db = firebase.database();
+        this._initialized = true;
+      }
+      this.bindRoom(Storage.getSyncRoom());
+    } catch (e) { this.setStatus('error', e.message || String(e)); }
+  },
+  bindRoom(roomName) {
+    const room = Storage.setSyncRoom(roomName);
+    if (this.ref) { try { this.ref.off(); } catch (e) {} }
+    if (!this.db) return;
+    this.setStatus('syncing');
+    this.ref = this.db.ref(`workspaces/${room}/state`);
+    try {
+      this.db.ref('.info/connected').on('value', snap => {
+        if (!Storage.isSyncEnabled()) this.setStatus('offline');
+        else if (Boolean(snap.val())) { if (this.status !== 'syncing') this.setStatus('synced'); }
+        else if (this.status !== 'error') this.setStatus('offline');
+      });
+    } catch (e) {}
+
+    this.ref.on('value', snap => {
+      if (!Storage.isSyncEnabled()) return;
+      const remote = snap.val();
+      if (!remote || !Array.isArray(remote.recipes)) { this.pushNow(true); return; }
+      const remoteTs = Number(remote.lastModifiedAt || 0);
+      const localTs = Number(State.lastModifiedAt || 0);
+      if (remote.lastModifiedBy === this.clientId && remoteTs <= localTs + 50) { this.setStatus('synced'); return; }
+      if (remoteTs > localTs) {
+        this._suppressRemote = true;
+        const prevActiveId = AppView.activeRecipeId;
+        State = normalizeLoadedState(remote);
+        Storage.save(State);
+        if (prevActiveId && !State.recipes.some(r => r.id === prevActiveId)) AppView.activeRecipeId = null;
+        if (!this._hasActiveFocus()) {
+          UI.render();
+          if (WeighMode.isOpen) WeighMode.render();
+          if (document.getElementById('printOverlay')?.classList.contains('open')) PrintForm.render();
+        }
+        this._suppressRemote = false;
+        this.setStatus('synced');
+        Utils.showToast('다른 기기 변경사항이 동기화되었습니다.', 1800);
+      } else {
+        this.setStatus('synced');
+      }
+    }, err => this.setStatus('error', err.message || '실시간 읽기 오류'));
+  },
+  schedulePush() {
+    if (!Storage.isSyncEnabled() || this._suppressRemote) return;
+    State.lastModifiedAt = Date.now();
+    State.lastModifiedBy = this.clientId;
+    Storage.save(State);
+    this.setStatus('syncing');
+    clearTimeout(this._pushTimer);
+    this._pushTimer = setTimeout(() => this.pushNow(false), 250);
+  },
+  async pushNow(isInitialSeed = false) {
+    if (!Storage.isSyncEnabled()) return;
+    if (!this.ref) this.init();
+    if (!this.ref) return;
+    try {
+      this.setStatus('syncing');
+      const payload = this._sanitize({
+        workspaces: State.workspaces,
+        folderTree: State.folderTree,
+        categories: State.categories,
+        recipes: State.recipes,
+        settings: State.settings,
+        lastModifiedAt: Number(State.lastModifiedAt || Date.now()),
+        lastModifiedBy: this.clientId,
+        updatedAtIso: new Date().toISOString()
+      });
+      await this.ref.set(payload);
+      this.setStatus('synced');
+      if (isInitialSeed) Utils.showToast('클라우드 초기 동기화 완료');
+    } catch (e) { this.setStatus('error', e.message || String(e)); }
+  },
+  async uploadLocalToCloud() {
+    State.lastModifiedAt = Date.now(); State.lastModifiedBy = this.clientId; Storage.save(State);
+    await this.pushNow(false);
+    Utils.showToast(this.status === 'synced' ? '클라우드 덮어쓰기 완료!' : '업로드 실패: ' + this.lastError, 3000);
+  },
+  async downloadCloudToLocal() {
+    if (!this.ref) this.init();
+    if (!this.ref) return;
+    try {
+      this.setStatus('syncing');
+      const snap = await this.ref.get();
+      const remote = snap.val();
+      if (!remote || !Array.isArray(remote.recipes)) { this.setStatus('synced'); return Utils.showToast('클라우드에 저장된 데이터가 없습니다.'); }
+      this._suppressRemote = true;
+      State = normalizeLoadedState(remote);
+      Storage.save(State);
+      AppView.activeRecipeId = null;
+      UI.render();
+      this._suppressRemote = false;
+      this.setStatus('synced');
+      Utils.showToast(`클라우드에서 ${State.recipes.length}개 레시피를 불러왔습니다.`);
+    } catch (e) { this.setStatus('error', e.message || String(e)); Utils.showToast('불러오기 실패: ' + this.lastError); }
+  }
+};
+
+/* ==========================================================================
+ * 4. 역산 엔진 (ScalingEngine)
+ * ========================================================================== */
+const ScalingEngine = {
+  roundByPrecision(val, mode) {
+    const v = Utils.cleanZero(val);
+    if (mode === '0') return Math.round(v);
+    if (mode === '1') return Math.round((v + Number.EPSILON) * 10) / 10;
+    return Math.round((v + Number.EPSILON) * 100) / 100;
+  },
+  formatQty(val, mode = State.settings.precision) {
+    const v = Utils.cleanZero(val);
+    if (mode === '0') return String(Math.round(v));
+    if (mode === '1') return (Math.round((v + Number.EPSILON) * 10) / 10).toFixed(1);
+    if (mode === '2') return (Math.round((v + Number.EPSILON) * 100) / 100).toFixed(2);
+    const r = Math.round((v + Number.EPSILON) * 100) / 100;
+    if (Math.abs(r - Math.round(r)) < 1e-9) return r.toFixed(1);
+    return String(r);
+  },
+  isMassUnit(unit) {
+    const u = unit || 'g';
+    if (u === 'g' || u === 'kg') return true;
+    if ((u === 'ml' || u === 'L') && State.settings.countMlAsGram) return true;
+    return false;
+  },
+  unitWeightFactor(unit) { return MASS_FACTOR[unit || 'g'] || 0; },
+  calcIngredientQty(ing, scale) { return Utils.cleanZero(Utils.toNum(ing.ratio) * scale); },
+  calcTotals(ingredients, scale, mode = State.settings.precision) {
+    let ratioMassSum = 0, displayMassSum = 0, exactMassSum = 0, nonMassCount = 0;
+    (ingredients || []).forEach(ing => {
+      const qty = this.calcIngredientQty(ing, scale);
+      if (this.isMassUnit(ing.unit)) {
+        const f = this.unitWeightFactor(ing.unit);
+        const rounded = this.roundByPrecision(qty, mode);
+        ratioMassSum += Utils.toNum(ing.ratio) * f;
+        displayMassSum += rounded * f;
+        exactMassSum += qty * f;
+      } else nonMassCount++;
+    });
+    return {
+      rawRatioSum: ratioMassSum,
+      ratioSum: this.roundByPrecision(ratioMassSum, '1'),
+      displaySum: this.roundByPrecision(displayMassSum, mode === '0' ? '0' : (mode === '1' ? '1' : '2')),
+      exactSum: exactMassSum, nonMassCount
+    };
+  },
+  formatRatio(ing, ingredients, anchorId, basis = State.settings.ratioBasis) {
+    const r = Utils.toNum(ing.ratio);
+    if (basis === 'anchor100') {
+      const anchor = ingredients.find(x => x.id === anchorId) || ingredients[0];
+      const base = anchor ? Utils.toNum(anchor.ratio) : 0;
+      return base <= 0 ? '0' : this.formatCompact((r / base) * 100);
+    }
+    if (basis === 'total100') {
+      const sum = ingredients.reduce((acc, x) => acc + (this.isMassUnit(x.unit) ? Utils.toNum(x.ratio) * this.unitWeightFactor(x.unit) : 0), 0);
+      if (sum <= 0 || !this.isMassUnit(ing.unit)) return '-';
+      return this.formatCompact(((r * this.unitWeightFactor(ing.unit)) / sum) * 100);
+    }
+    return this.formatCompact(r);
+  },
+  formatCompact(n) { return String(Math.round((Utils.cleanZero(n) + Number.EPSILON) * 100) / 100); },
+  convertInputRatioToRaw(newDisplayVal, ing, ingredients, anchorId, basis = State.settings.ratioBasis) {
+    const v = Math.max(0, Utils.toNum(newDisplayVal));
+    if (basis === 'anchor100') {
+      const anchor = ingredients.find(x => x.id === anchorId) || ingredients[0];
+      if (!anchor || anchor.id === ing.id) return ing.ratio;
+      return (v / 100) * Utils.toNum(anchor.ratio);
+    }
+    if (basis === 'total100') {
+      if (!this.isMassUnit(ing.unit)) return ing.ratio;
+      const otherSum = ingredients.reduce((acc, x) => (x.id === ing.id || !this.isMassUnit(x.unit)) ? acc : acc + Utils.toNum(x.ratio) * this.unitWeightFactor(x.unit), 0);
+      if (v >= 100 || otherSum <= 0) return v;
+      return (otherSum * v) / (100 - v) / this.unitWeightFactor(ing.unit);
+    }
+    return v;
+  },
+  applyMainScale(recipe, newScale) {
+    const safeNew = Math.max(0, newScale);
+    const oldScale = recipe.scale;
+    const ratioK = oldScale > 0 ? safeNew / oldScale : 1;
+    recipe.scale = safeNew;
+    if (Array.isArray(recipe.subRecipes) && oldScale > 0) {
+      recipe.subRecipes.forEach(sub => { if (!sub.isLocked) sub.scale = Math.max(0, sub.scale * ratioK); });
+    }
+    recipe.updatedAt = Utils.todayISO();
+  },
+  getGrandTotals(recipe) {
+    const main = this.calcTotals(recipe.ingredients, recipe.scale);
+    let grand = main.displaySum, nonMass = main.nonMassCount;
+    const subs = (recipe.subRecipes || []).map(sub => {
+      const st = this.calcTotals(sub.ingredients, sub.scale);
+      grand += st.displaySum; nonMass += st.nonMassCount;
+      return { id: sub.id, name: sub.name, isLocked: sub.isLocked, subtotal: st.displaySum, nonMass: st.nonMassCount };
+    });
+    return { mainSubtotal: main.displaySum, mainNonMass: main.nonMassCount, subs, grandTotal: this.roundByPrecision(grand, State.settings.precision === '0' ? '0' : '2'), totalNonMass: nonMass };
+  },
+  getMultiplier(recipe) { return (!recipe.defaultScale || recipe.defaultScale <= 0) ? 1 : recipe.scale / recipe.defaultScale; },
+  snapshotRecipe(recipe) {
+    recipe.originalSnapshot = JSON.stringify({ ingredients: recipe.ingredients, scale: recipe.scale, anchorId: recipe.anchorId, subRecipes: recipe.subRecipes || [] });
+    recipe.defaultScale = recipe.scale;
+    (recipe.subRecipes || []).forEach(s => s.defaultScale = s.scale);
+  },
+  resetRecipeToOriginal(recipe) {
+    if (!recipe.originalSnapshot) { recipe.scale = recipe.defaultScale || 1; return; }
+    const snap = JSON.parse(recipe.originalSnapshot);
+    recipe.ingredients = snap.ingredients;
+    recipe.scale = snap.scale;
+    recipe.anchorId = snap.anchorId || (recipe.ingredients[0] && recipe.ingredients[0].id);
+    if (Array.isArray(snap.subRecipes)) recipe.subRecipes = snap.subRecipes;
+    recipe.updatedAt = Utils.todayISO();
+  }
+};
+
+/* ==========================================================================
+ * 5. 백업/복원 어댑터 (.bak 호환 + 3단 폴더 정보 포함)
+ * ========================================================================== */
+const BackupSchemaAdapter = {
+  KEY_MAP: {
+    listRoots: ['recipes', 'recipeList', 'userRecipes', 'data', 'items'],
+    name: ['name', 'title', 'recipeName', 'recipe_name'],
+    workspace: ['workspace', 'shop', 'store', 'folder', 'workplace'],
+    category: ['category', 'group', 'tag', 'categoryName', 'category_name'],
+    subCategory: ['subCategory', 'sub_category', 'midFolder', 'subFolder', 'detailCategory'],
+    favorite: ['favorite', 'isFavorite', 'is_favorite', 'liked', 'likey', 'heart', 'bookmark'],
+    memo: ['memo', 'note', 'description', 'content'],
+    ingredients: ['ingredients', 'ingredient', 'items', 'materials', 'list', 'ingredientList'],
+    ingName: ['name', 'ingName', 'ingredientName', 'title', 'material'],
+    ingRatio: ['ratio', 'percent', 'rate', 'amount', 'weight', 'value', 'gram'],
+    ingUnit: ['unit', 'measure']
+  },
+  pick(obj, keys, fallback) {
+    for (const k of keys) { if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k]; }
+    return fallback;
+  },
+  _looksEncryptedOrEncoded(str) {
+    const s = String(str || '').trim().replace(/\s+/g, '');
+    if (!s || s.startsWith('{') || s.startsWith('[')) return false;
+    if (s.length < 4 || s.length % 4 !== 0) return false;
+    return /^[A-Za-z0-9+/]+=*$/.test(s);
+  },
+  _tryDecodeBase64Utf8(str) {
+    const clean = String(str || '').replace(/\s+/g, '');
+    if (!clean || clean.length % 4 !== 0 || !/^[A-Za-z0-9+/]+=*$/.test(clean)) return null;
+    try {
+      const bin = atob(clean);
+      const u8 = Uint8Array.from(bin, c => c.charCodeAt(0));
+      const decoded = new TextDecoder('utf-8', { fatal: true }).decode(u8);
+      if (!decoded) return null;
+      const printable = [...decoded].filter(ch => ch.charCodeAt(0) >= 32 || ch === '\n' || ch === '\r' || ch === '\t').length;
+      if (printable / decoded.length < 0.9) return null;
+      // Check if it contains valid Hangul or typical readable text (avoid false-positive short ASCII like 'test' -> garbage)
+      if (!/[가-힣a-zA-Z0-9\s()\-_/,.]/.test(decoded)) return null;
+      return decoded.trim();
+    } catch (e) { return null; }
+  },
+  _decodeField(val) {
+    if (typeof val !== 'string') return val;
+    const s = val.trim();
+    if (!this._looksEncryptedOrEncoded(s)) return val;
+    const dec = this._tryDecodeBase64Utf8(s);
+    return dec || val;
+  },
+  _decodeRecipeDeep(raw) {
+    if (!raw || typeof raw !== 'object') return raw;
+    const copy = Array.isArray(raw) ? raw.map(x => this._decodeRecipeDeep(x)) : { ...raw };
+    if (Array.isArray(copy)) return copy;
+    for (const k of ['name', 'title', 'recipeName', 'recipe_name', 'workspace', 'category', 'subCategory', 'memo', 'note']) {
+      if (typeof copy[k] === 'string') copy[k] = this._decodeField(copy[k]);
+    }
+    for (const ik of ['ingredients', 'items', 'materials', 'list', 'ingredientList']) {
+      if (Array.isArray(copy[ik])) {
+        copy[ik] = copy[ik].map(it => {
+          if (typeof it === 'string') return this._decodeField(it);
+          if (!it || typeof it !== 'object') return it;
+          const ic = { ...it };
+          for (const nk of ['name', 'ingName', 'ingredientName', 'title', 'material', 'memo']) {
+            if (typeof ic[nk] === 'string') ic[nk] = this._decodeField(ic[nk]);
+          }
+          return ic;
+        });
+      }
+    }
+    if (copy.recipe && typeof copy.recipe === 'object') {
+      copy.recipe = this._decodeRecipeDeep(copy.recipe);
+    }
+    for (const ik of ['ingredient']) {
+      if (Array.isArray(copy[ik])) {
+        copy[ik] = copy[ik].map(it => {
+          if (typeof it === 'string') return this._decodeField(it);
+          if (!it || typeof it !== 'object') return it;
+          const ic = { ...it };
+          for (const nk of ['name', 'ingName', 'ingredientName', 'title', 'material', 'memo']) {
+            if (typeof ic[nk] === 'string') ic[nk] = this._decodeField(ic[nk]);
+          }
+          return ic;
+        });
+      }
+    }
+    if (Array.isArray(copy.subRecipes)) {
+      copy.subRecipes = copy.subRecipes.map(s => this._decodeRecipeDeep(s));
+    }
+    return copy;
+  },
+  async detectAndDecodeFile(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    if (bytes.length === 0) throw new Error('빈 파일입니다.');
+    let text = new TextDecoder('utf-8').decode(bytes).replace(/^[\uFEFF]/, '').trim();
+    try { return { parsed: JSON.parse(text), format: 'json' }; } catch (e) {}
+    const dec = this._tryDecodeBase64Utf8(text);
+    if (dec) {
+      try { return { parsed: JSON.parse(dec), format: 'base64-json' }; } catch (e) {}
+    }
+    throw new Error('인식할 수 없는 백업 파일 형식입니다. (.json/.bak)');
+  },
+  normalizeRecipe(raw, existingNamesSet = null, forceDedupe = false, fallbackOrder = 0) {
+    if (!raw || typeof raw !== 'object') return null;
+    let name = String(this.pick(raw, this.KEY_MAP.name, '이름 없는 레시피')).trim();
+    if (forceDedupe && existingNamesSet) { name = Utils.dedupeName(name, existingNamesSet); existingNamesSet.add(name); }
+    let rawIngs = this.pick(raw, this.KEY_MAP.ingredients, null);
+    if ((!Array.isArray(rawIngs) || rawIngs.length === 0) && raw.recipe && typeof raw.recipe === 'object') {
+      rawIngs = this.pick(raw.recipe, this.KEY_MAP.ingredients, []);
+    }
+    if (!Array.isArray(rawIngs)) rawIngs = [];
+    const ingredients = (Array.isArray(rawIngs) ? rawIngs : []).map(it => {
+      if (typeof it === 'string') return { id: Utils.uid('ing'), name: it, ratio: 0, unit: 'g', checked: false };
+      return { id: it.id || Utils.uid('ing'), name: String(this.pick(it, this.KEY_MAP.ingName, '재료')).trim(), ratio: Utils.toNum(this.pick(it, this.KEY_MAP.ingRatio, 0)), unit: String(this.pick(it, this.KEY_MAP.ingUnit, 'g') || 'g'), checked: Boolean(it.checked) };
+    }).filter(i => i.name);
+    let anchorId = raw.anchorId || (ingredients[0] && ingredients[0].id) || null;
+    if (!raw.anchorId && (raw.anchorName || raw.baseIngredient)) {
+      const f = ingredients.find(i => i.name === (raw.anchorName || raw.baseIngredient));
+      if (f) anchorId = f.id;
+    }
+    let scale = Utils.toNum(raw.scale, 0);
+    if (scale <= 0) {
+      const targetW = Utils.toNum(raw.baseWeight ?? raw.targetWeight ?? raw.weight, 0);
+      const anchor = ingredients.find(i => i.id === anchorId) || ingredients[0];
+      scale = (targetW > 0 && anchor && anchor.ratio > 0) ? targetW / anchor.ratio : 1;
+    }
+    const subRecipes = Array.isArray(raw.subRecipes) ? raw.subRecipes.map(s => ({
+      id: s.id || Utils.uid('sub'), name: String(s.name || '토핑').trim(), isLocked: Boolean(s.isLocked),
+      scale: Utils.toNum(s.scale, 1) || 1, defaultScale: Utils.toNum(s.defaultScale, Utils.toNum(s.scale, 1) || 1), memo: String(s.memo || ''),
+      ingredients: (Array.isArray(s.ingredients) ? s.ingredients : []).map(it => ({ id: it.id || Utils.uid('ing'), name: String(it.name || '재료').trim(), ratio: Utils.toNum(it.ratio), unit: String(it.unit || 'g'), checked: Boolean(it.checked) }))
+    })) : [];
+    const rec = {
+      id: raw.id || Utils.uid('rec'),
+      name,
+      workspace: String(this.pick(raw, this.KEY_MAP.workspace, '')).trim(),
+      category: String(this.pick(raw, this.KEY_MAP.category, '')).trim(),
+      subCategory: String(this.pick(raw, this.KEY_MAP.subCategory, '')).trim(),
+      favorite: Boolean(this.pick(raw, this.KEY_MAP.favorite, false)),
+      ingredients, anchorId, scale, defaultScale: Utils.toNum(raw.defaultScale, scale) || scale,
+      originalSnapshot: raw.originalSnapshot || null, subRecipes,
+      memo: String(this.pick(raw, this.KEY_MAP.memo, '')),
+      ovenTemp: String(raw.ovenTemp || ''), ovenTime: String(raw.ovenTime || ''), yieldNote: String(raw.yieldNote || ''),
+      createdAt: Number(raw.createdAt || Date.now()),
+      customOrder: Number.isFinite(Number(raw.customOrder)) ? Number(raw.customOrder) : fallbackOrder,
+      updatedAt: String(raw.updatedAt || Utils.todayISO())
+    };
+    if (!rec.originalSnapshot) ScalingEngine.snapshotRecipe(rec);
+    return rec;
+  },
+  async importFile(file, mode) {
+    const { parsed } = await this.detectAndDecodeFile(file);
+    let rawList = [], incomingCats = [], incomingWorkspaces = [], incomingTree = {};
+    if (Array.isArray(parsed)) rawList = parsed;
+    else if (parsed && typeof parsed === 'object') {
+      if (Array.isArray(parsed.categories)) incomingCats = parsed.categories.map(c => (c && typeof c === 'object' ? (c.name ?? '') : c));
+      if (Array.isArray(parsed.workspaces)) incomingWorkspaces = parsed.workspaces;
+      if (parsed.folderTree && typeof parsed.folderTree === 'object') incomingTree = parsed.folderTree;
+      for (const k of this.KEY_MAP.listRoots) { if (Array.isArray(parsed[k])) { rawList = parsed[k]; break; } }
+      if (!rawList.length && parsed.name && (parsed.ingredients || parsed.items)) rawList = [parsed];
+    }
+    if (!rawList.length) throw new Error('가져올 수 있는 레시피를 찾지 못했습니다.');
+
+    if (mode === 'replace' || mode === 'full') {
+      const normalized = rawList.map((r, i) => this.normalizeRecipe(this._decodeRecipeDeep(r), null, false, i)).filter(Boolean);
+      const decWs = incomingWorkspaces.map(w => this._decodeField(String(w || '').trim())).filter(Boolean);
+      const decCats = incomingCats.map(c => this._decodeField(String(c || '').trim())).filter(Boolean);
+      const decTree = {};
+      if (incomingTree && typeof incomingTree === 'object') {
+        for (const [wk, cats] of Object.entries(incomingTree)) {
+          const dwk = this._decodeField(wk);
+          decTree[dwk] = {};
+          if (cats && typeof cats === 'object') {
+            for (const [ck, subs] of Object.entries(cats)) {
+              const dck = this._decodeField(ck);
+              decTree[dwk][dck] = Array.isArray(subs) ? subs.map(s => this._decodeField(String(s || ''))) : [];
+            }
+          }
+        }
+      }
+      State.recipes = normalized;
+      State.workspaces = [...new Set([...decWs, ...normalized.map(r => r.workspace)].map(w => String(w || '').trim()).filter(Boolean))];
+      State.categories = [...new Set([...decCats, ...normalized.map(r => r.category)].map(c => String(c || '').trim()).filter(Boolean))];
+      State.folderTree = decTree;
+      FolderTree.rebuildFromRecipes();
+      if (mode === 'full' && parsed.settings) State.settings = { ...State.settings, ...parsed.settings };
+      AppView.activeRecipeId = null;
+      PersistAndRender();
+      Utils.showToast(`총 ${normalized.length}개 레시피를 복원했습니다.`);
+    } else {
+      const nameSet = new Set(State.recipes.map(r => r.name));
+      const baseOrder = State.recipes.length;
+      const added = rawList.map((r, i) => {
+        const n = this.normalizeRecipe(this._decodeRecipeDeep(r), nameSet, true, baseOrder + i);
+        if (n) n.id = Utils.uid('rec');
+        return n;
+      }).filter(Boolean);
+      State.recipes.push(...added);
+      FolderTree.rebuildFromRecipes();
+      PersistAndRender();
+      Utils.showToast(`${added.length}개 레시피를 기존 목록에 추가했습니다.`);
+    }
+  },
+  exportWorkspaceJson(wsKey) {
+    const isUnassigned = wsKey === '__unassigned__';
+    const isAll = wsKey === '__all__';
+    const targets = State.recipes.filter(r => {
+      if (isAll) return true;
+      const w = (r.workspace || '').trim();
+      return isUnassigned ? !w : w === wsKey;
+    });
+    if (!targets.length) return Utils.showToast('선택한 작업장에 내보낼 레시피가 없습니다.');
+    const label = isAll ? '전체작업장' : (isUnassigned ? '미지정' : wsKey);
+    const safeName = label.replace(/[\/:*?"<>|]/g, '_');
+    const subTree = isAll ? State.folderTree : (!isUnassigned && State.folderTree[wsKey] ? { [wsKey]: State.folderTree[wsKey] } : {});
+    const payload = {
+      format: 'baking_calc_workspace_v2',
+      exportedAt: new Date().toISOString(),
+      workspace: isAll || isUnassigned ? '' : wsKey,
+      workspaces: isAll ? State.workspaces : (isUnassigned ? [] : [wsKey]),
+      folderTree: subTree,
+      categories: [...new Set(targets.map(r => r.category).filter(Boolean))],
+      recipes: targets
+    };
+    const fname = `workspace_${safeName}_${Utils.todayCompact()}.json`;
+    Utils.downloadBlob(JSON.stringify(payload, null, 2), fname, 'application/json;charset=utf-8');
+    Utils.showToast(`"${label}" 작업장 (${targets.length}개) 백업 완료`);
+  },
+  async importWorkspaceIndependent(file) {
+    const { parsed } = await this.detectAndDecodeFile(file);
+    let rawList = [], incomingWsName = '';
+    if (Array.isArray(parsed)) rawList = parsed;
+    else if (parsed && typeof parsed === 'object') {
+      if (typeof parsed.workspace === 'string') incomingWsName = parsed.workspace.trim();
+      for (const k of this.KEY_MAP.listRoots) { if (Array.isArray(parsed[k])) { rawList = parsed[k]; break; } }
+      if (!rawList.length && parsed.name && (parsed.ingredients || parsed.items)) rawList = [parsed];
+    }
+    if (!rawList.length) throw new Error('추가할 수 있는 레시피를 찾지 못했습니다.');
+
+    const targetWs = prompt('불러온 레시피를 넣을 작업장(1단계) 이름을 입력하세요:\n(비워두면 파일 내 작업장 또는 미지정으로 독립 추가)', incomingWsName || '');
+    if (targetWs === null) return;
+    const cleanWs = targetWs.trim();
+
+    const nameSet = new Set(State.recipes.map(r => r.name));
+    const baseOrder = State.recipes.length;
+    const added = rawList.map((r, i) => {
+      const n = this.normalizeRecipe(this._decodeRecipeDeep(r), nameSet, true, baseOrder + i);
+      if (!n) return null;
+      n.id = Utils.uid('rec');
+      n.workspace = cleanWs || n.workspace || '';
+      n.ingredients.forEach(ing => { ing.id = Utils.uid('ing'); });
+      n.anchorId = n.ingredients[0] ? n.ingredients[0].id : null;
+      ScalingEngine.snapshotRecipe(n);
+      return n;
+    }).filter(Boolean);
+
+    State.recipes.push(...added);
+    FolderTree.rebuildFromRecipes();
+    if (cleanWs) { AppView.nav = 'workspace'; AppView.selectedWorkspace = cleanWs; AppView.selectedCategory = '전체'; AppView.selectedSubCategory = '전체'; AppView.expandedWs.add(cleanWs); }
+    PersistAndRender();
+    Utils.showToast(`"${cleanWs || '독립 추가'}" 작업장에 ${added.length}개 레시피를 추가했습니다.`);
+  },
+  exportCompatibleBak(isFriend = false, recipeIds = null) {
+    const targets = recipeIds ? State.recipes.filter(r => recipeIds.includes(r.id)) : State.recipes;
+    if (!targets.length) return Utils.showToast('내보낼 레시피가 없습니다.');
+    const payload = { format: 'baking_calc_compatible_v2', exportedAt: new Date().toISOString(), workspaces: State.workspaces, folderTree: State.folderTree, categories: State.categories, recipes: targets };
+    const fname = `${isFriend ? 'friend_recipe' : 'user_recipe'}_${Utils.todayCompact()}.bak`;
+    Utils.downloadBlob(JSON.stringify(payload, null, 2), fname, 'application/json;charset=utf-8');
+    Utils.showToast(`${fname} 저장 완료`);
+  },
+  exportFullJson() {
+    const payload = { format: 'baking_calc_webapp_full_v3', exportedAt: new Date().toISOString(), workspaces: State.workspaces, folderTree: State.folderTree, categories: State.categories, settings: State.settings, recipes: State.recipes };
+    Utils.downloadBlob(JSON.stringify(payload, null, 2), `baking_webapp_full_${Utils.todayCompact()}.json`, 'application/json;charset=utf-8');
+    Utils.showToast('전체 JSON 백업 완료');
+  },
+  exportExcel() {
+    const rows = [];
+    State.recipes.forEach(r => {
+      r.ingredients.forEach((i, idx) => {
+        rows.push({ '작업장': r.workspace || '미지정', '대분류': r.category || '', '중분류': r.subCategory || '', '레시피명': r.name, '재료명': i.name, '원본비율': i.ratio, '계산값': Number(ScalingEngine.formatQty(i.ratio * r.scale)), '단위': i.unit || 'g', '메모': idx === 0 ? (r.memo || '') : '' });
+      });
+    });
+    if (window.XLSX && XLSX.utils) {
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '전체레시피');
+      XLSX.writeFile(wb, `user_recipe_${Utils.todayCompact()}.xlsx`);
+      Utils.showToast('엑셀 저장 완료');
+    } else Utils.showToast('오프라인 상태여서 Excel 라이브러리를 불러올 수 없습니다.');
+  }
+};
+
+function normalizeLoadedState(raw) {
+  const recipes = (Array.isArray(raw.recipes) ? raw.recipes : [])
+    .map((r, i) => BackupSchemaAdapter.normalizeRecipe(r, null, false, i))
+    .filter(Boolean);
+  const wsSet = new Set([
+    ...(Array.isArray(raw.workspaces) ? raw.workspaces : []),
+    ...Object.keys(raw.folderTree || {}),
+    ...recipes.map(r => r.workspace)
+  ].map(w => String(w || '').trim()).filter(Boolean));
+  const catSet = new Set([
+    ...(Array.isArray(raw.categories) ? raw.categories : []),
+    ...recipes.map(r => r.category)
+  ].map(c => String(c || '').trim()).filter(Boolean));
+  const prevTree = raw.folderTree && typeof raw.folderTree === 'object' ? JSON.parse(JSON.stringify(raw.folderTree)) : {};
+  State = {
+    workspaces: [...wsSet],
+    folderTree: prevTree,
+    categories: [...catSet],
+    recipes,
+    settings: { ...createSeedState().settings, ...(raw.settings || {}) },
+    lastModifiedAt: Number(raw.lastModifiedAt || 0),
+    lastModifiedBy: String(raw.lastModifiedBy || '')
+  };
+  FolderTree.rebuildFromRecipes();
+  return State;
+}
+
+/* ==========================================================================
+ * 6. AI 스캔 파서 (자동 모델 탐색 + 수동 지정 지원) / 인쇄 폼 / 계량 모드 / 잠금 화면
+ * ========================================================================== */
+const ScanParser = {
+  state: { step: 'input', tab: 'image', imageDataUrl: null, imageMime: 'image/jpeg', rawText: '', statusMsg: '', statusType: 'info', loading: false, draft: null },
+  open() {
+    this.state = { step: 'input', tab: 'image', imageDataUrl: null, imageMime: 'image/jpeg', rawText: '', statusMsg: '', statusType: 'info', loading: false, draft: null };
+    this.render();
+    UI.openModal('scanModal');
+  },
+  handleImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      Utils.showToast('이미지 파일만 첨부할 수 있습니다.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      this.state.imageDataUrl = e.target.result;
+      this.state.imageMime = file.type || 'image/jpeg';
+      this.state.statusMsg = '이미지가 첨부되었습니다. 아래 [✨ AI 스캔 실행] 버튼을 눌러주세요.';
+      this.state.statusType = 'ok';
+      this.render();
+    };
+    reader.readAsDataURL(file);
+  },
+  handlePaste(e) {
+    if (!document.getElementById('scanModal')?.classList.contains('open')) return;
+    if (this.state.step !== 'input' || this.state.tab !== 'image') return;
+    const items = e.clipboardData?.items || [];
+    for (const item of items) {
+      if (item.type && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) { this.handleImageFile(f); e.preventDefault(); return; }
+      }
+    }
+  },
+  async resolveModelCandidates(apiKey) {
+    const manual = Storage.getGeminiModel();
+    if (manual) return [manual.replace(/^models\//, '')];
+    // 비워두면 최신 사용 가능 모델 자동 탐색 (gemini-3.5-flash-lite 우선)
+    const fallbackOrder = [
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-2.0-flash',
+      'gemini-2.5-flash'
+    ];
+    try {
+      const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const available = (listData.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => String(m.name || '').replace(/^models\//, ''))
+          .filter(n => n.startsWith('gemini-') && n.includes('flash') && !n.includes('tts') && !n.includes('image'));
+        if (available.length > 0) {
+          const prioritized = [];
+          if (available.includes('gemini-3.5-flash-lite')) prioritized.push('gemini-3.5-flash-lite');
+          for (const f of fallbackOrder) {
+            if (available.includes(f) && !prioritized.includes(f)) prioritized.push(f);
+          }
+          // 그 외 flash 모델도 뒤에 추가
+          for (const m of available) {
+            if (!prioritized.includes(m)) prioritized.push(m);
+          }
+          return prioritized.slice(0, 4);
+        }
+      }
+    } catch (e) {}
+    return fallbackOrder;
+  },
+  async runAiScan() {
+    const apiKey = Storage.getApiKey();
+    if (!apiKey) {
+      this.state.statusMsg = '환경 설정에 Gemini API 키가 등록되어 있지 않습니다. [환경 설정]에서 API 키를 입력해 주세요.';
+      this.state.statusType = 'error';
+      this.render();
+      return;
+    }
+    if (!this.state.imageDataUrl) {
+      this.state.statusMsg = '먼저 레시피 이미지나 스크린샷을 첨부해 주세요.';
+      this.state.statusType = 'error';
+      this.render();
+      return;
+    }
+
+    this.state.loading = true;
+    this.state.statusMsg = 'Gemini AI가 이미지를 분석해 레시피와 배합표를 추출하는 중입니다...';
+    this.state.statusType = 'info';
+    this.render();
+
+    try {
+      const base64Data = this.state.imageDataUrl.split(',')[1];
+      const promptText = [
+        '이 이미지에서 제과제빵 레시피 정보를 추출해 아래 JSON 형식으로만 응답해 주세요.',
+        '다른 설명이나 마크다운 코드블록 없이 순수 JSON만 출력하세요.',
+        '{',
+        '  "title": "레시피 이름",',
+        '  "memo": "공정, 굽기 온도/시간, 참고 메모 (없으면 빈 문자열)",',
+        '  "items": [',
+        '    { "name": "재료명", "qty": 500, "unit": "g" }',
+        '  ]',
+        '}',
+        '단위는 g, ml, kg, L, 개, 꼬집, 큰술, 작은술, 봉, 장 중에서 가장 가까운 것으로 통일하고, qty는 숫자로만 작성하세요.'
+      ].join('\n');
+
+      const candidates = await this.resolveModelCandidates(apiKey);
+      let lastErr = null;
+      let data = null;
+      let usedModel = '';
+
+      for (const modelName of candidates) {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: promptText },
+                { inline_data: { mime_type: this.state.imageMime || 'image/jpeg', data: base64Data } }
+              ]
+            }]
+          })
+        });
+
+        if (res.ok) {
+          data = await res.json();
+          usedModel = modelName;
+          break;
+        } else {
+          const errTxt = await res.text();
+          lastErr = new Error(`API 오류 (${res.status}): ${errTxt.slice(0, 180)}`);
+          // 수동 지정 모델이 아닌 경우 404면 다음 후보 자동 시도
+          if (res.status === 404 && !Storage.getGeminiModel()) continue;
+          else throw lastErr;
+        }
+      }
+
+      if (!data) throw (lastErr || new Error('사용 가능한 Gemini 모델을 찾지 못했습니다.'));
+
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const cleaned = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error('AI 응답에서 레시피 JSON을 찾지 못했습니다.');
+      const parsed = JSON.parse(jsonMatch[0]);
+      const items = (Array.isArray(parsed.items) ? parsed.items : [])
+        .map(it => ({ name: String(it.name || '').trim(), qty: Utils.toNum(it.qty, 0), unit: String(it.unit || 'g').trim() || 'g' }))
+        .filter(it => it.name);
+
+      if (!items.length) throw new Error('추출된 재료가 없습니다. 이미지가 선명한지 확인해 주세요.');
+
+      this.state.draft = {
+        title: String(parsed.title || 'AI 스캔 레시피').trim(),
+        memo: String(parsed.memo || '').trim(),
+        items
+      };
+      this.state.step = 'review';
+      this.state.loading = false;
+      this.state.statusMsg = '';
+      if (usedModel) Utils.showToast(`AI 스캔 완료 (${usedModel})`);
+      this.render();
+    } catch (err) {
+      this.state.loading = false;
+      this.state.statusMsg = 'AI 스캔 실패: ' + (err.message || err);
+      this.state.statusType = 'error';
+      this.render();
+    }
+  },
+  parseTextToDraft(text) {
+    const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let title = '스캔한 레시피'; const items = [], memoLines = [];
+    const re = /^(?:[-*•·]|\d+[.)])?\s*([가-힣a-zA-Z0-9()\s/]+?)\s*[:\-,\t ]\s*([\d,]+(?:\.\d+)?)\s*(kg|g|ml|mL|L|l|개|꼬집|큰술|작은술|봉|장)?/;
+    for (const line of lines) {
+      const m = line.match(re);
+      if (m && m[1].trim().length <= 24) items.push({ name: m[1].trim(), qty: Utils.toNum(m[2]), unit: m[3] || 'g' });
+      else if (title === '스캔한 레시피' && !/\d/.test(line) && line.length <= 22) title = line;
+      else memoLines.push(line);
+    }
+    return { title, memo: memoLines.join('\n'), items };
+  },
+  applyDraft() {
+    const d = this.state.draft; if (!d || !d.items.length) return;
+    const currentWs = (AppView.nav === 'workspace' && AppView.selectedWorkspace !== '__all__' && AppView.selectedWorkspace !== '__unassigned__') ? AppView.selectedWorkspace : '';
+    const currentCat = (AppView.selectedCategory !== '전체' && AppView.selectedCategory !== '__uncat__') ? AppView.selectedCategory : '';
+    const currentSub = (AppView.selectedSubCategory !== '전체' && AppView.selectedSubCategory !== '__unsub__') ? AppView.selectedSubCategory : '';
+    const newRec = {
+      id: Utils.uid('rec'), name: Utils.dedupeName(d.title, new Set(State.recipes.map(r => r.name))),
+      workspace: currentWs, category: currentCat, subCategory: currentSub, favorite: false,
+      ingredients: d.items.map(it => ({ id: Utils.uid('ing'), name: it.name, ratio: it.qty, unit: it.unit, checked: false })),
+      scale: 1, defaultScale: 1, originalSnapshot: null, subRecipes: [], memo: d.memo || '',
+      createdAt: Date.now(), customOrder: State.recipes.length, updatedAt: Utils.todayISO()
+    };
+    newRec.anchorId = newRec.ingredients[0]?.id || null;
+    ScalingEngine.snapshotRecipe(newRec);
+    State.recipes.unshift(newRec);
+    FolderTree.rebuildFromRecipes();
+    AppView.activeRecipeId = newRec.id;
+    UI.closeModal('scanModal');
+    PersistAndRender();
+    Utils.showToast(`"${newRec.name}" 생성 완료`);
+  },
+  render() {
+    const body = document.getElementById('scanModalBody'), foot = document.getElementById('scanModalFoot'), s = this.state;
+    if (s.step === 'input') {
+      const tabHtml = `
+        <div class="tab-bar">
+          <button class="tab-btn ${s.tab === 'image' ? 'active' : ''}" onclick="ScanParser.state.tab='image';ScanParser.state.statusMsg='';ScanParser.render()">🖼️ 이미지·스크린샷 (AI)</button>
+          <button class="tab-btn ${s.tab === 'text' ? 'active' : ''}" onclick="ScanParser.state.tab='text';ScanParser.state.statusMsg='';ScanParser.render()">📝 텍스트 붙여넣기</button>
+        </div>`;
+      if (s.tab === 'image') {
+        body.innerHTML = tabHtml + `
+          <div class="drop-zone" onclick="document.getElementById('scanImageInput').click()">
+            ${s.imageDataUrl
+              ? `<div>다른 이미지로 바꾸려면 클릭하거나 Ctrl+V</div><img src="${s.imageDataUrl}" class="scan-preview-img" alt="미리보기">`
+              : `<div style="font-weight:700;margin-bottom:4px;">클릭하거나 Ctrl+V로 이미지 첨부</div><div style="font-size:12px;color:#0284C7;">레시피 사진·캡처를 Gemini AI가 자동으로 읽어 배합표로 변환합니다.</div>`}
+          </div>
+          ${s.statusMsg ? `<div class="status-banner ${s.statusType}">${Utils.esc(s.statusMsg)}</div>` : ''}`;
+        foot.innerHTML = `
+          <button class="tool-btn" onclick="UI.openSettingsModal()">⚙ API 키 설정</button>
+          <button class="tool-btn" onclick="UI.closeModal('scanModal')">닫기</button>
+          <button class="tool-btn primary" ${s.loading ? 'disabled' : ''} onclick="ScanParser.runAiScan()">${s.loading ? '분석 중...' : '✨ AI 스캔 실행'}</button>`;
+      } else {
+        body.innerHTML = tabHtml + `
+          <textarea class="scan-textarea" id="scanRawText" placeholder="강력분 500g&#10;물 320ml...">${Utils.esc(s.rawText)}</textarea>`;
+        foot.innerHTML = `
+          <button class="tool-btn" onclick="UI.closeModal('scanModal')">닫기</button>
+          <button class="tool-btn primary" onclick="ScanParser.state.rawText=document.getElementById('scanRawText').value;ScanParser.state.draft=ScanParser.parseTextToDraft(ScanParser.state.rawText);ScanParser.state.step='review';ScanParser.render()">텍스트 파싱 →</button>`;
+      }
+    } else {
+      body.innerHTML = `
+        <div class="meta-field" style="margin-bottom:8px;"><label>레시피명</label><input value="${Utils.esc(s.draft.title)}" oninput="ScanParser.state.draft.title=this.value"></div>
+        <div style="font-size:12.5px;font-weight:700;margin:8px 0 4px;">추출된 재료 (${s.draft.items.length}개)</div>
+        <div style="max-height:220px;overflow-y:auto;border:1px solid #E2E8F0;border-radius:6px;padding:6px 8px;background:#F8FAFC;font-size:13px;">
+          ${s.draft.items.map(it => `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #E2E8F0;"><span>${Utils.esc(it.name)}</span><b>${Utils.esc(it.qty)} ${Utils.esc(it.unit)}</b></div>`).join('')}
+        </div>
+        ${s.draft.memo ? `<div class="meta-field" style="margin-top:8px;"><label>메모</label><input value="${Utils.esc(s.draft.memo)}" oninput="ScanParser.state.draft.memo=this.value"></div>` : ''}`;
+      foot.innerHTML = `
+        <button class="tool-btn" onclick="ScanParser.state.step='input';ScanParser.render()">← 다시 입력</button>
+        <button class="tool-btn primary" onclick="ScanParser.applyDraft()">✓ 레시피로 적용</button>`;
+    }
+  }
+};
+
+const PrintForm = {
+  open() { if (!UI.getActiveRecipe()) return; document.getElementById('printOverlay').classList.add('open'); this.render(); },
+  close() { document.getElementById('printOverlay').classList.remove('open'); },
+  render() {
+    const rec = UI.getActiveRecipe(); if (!rec) return;
+    const sheet = document.getElementById('printSheet');
+    const grand = ScalingEngine.getGrandTotals(rec);
+    const pathStr = [rec.workspace || '미지정', rec.category, rec.subCategory].filter(Boolean).join(' > ');
+    sheet.className = 'print-sheet' + (document.getElementById('ptBig').checked ? ' big-font' : '') + (!document.getElementById('ptRatio').checked ? ' p-hide-ratio' : '') + (!document.getElementById('ptCheck').checked ? ' p-hide-check' : '') + (!document.getElementById('ptMeta').checked ? ' p-hide-meta' : '');
+    sheet.innerHTML = `
+      <div class="p-header"><div class="p-title-row"><h1 class="p-title">${Utils.esc(rec.name)}</h1><span class="p-badge">${Utils.esc(pathStr)}</span></div></div>
+      <div class="p-section"><div class="p-sec-title"><span>본 레시피</span><span>${ScalingEngine.formatQty(grand.mainSubtotal)}g</span></div>
+      <table class="p-table"><thead><tr><th class="p-col-check">확인</th><th>재료명</th><th class="p-col-ratio">배합비</th><th>중량</th><th>단위</th></tr></thead>
+      <tbody>${rec.ingredients.map(ing => `<tr><td class="p-col-check"><span class="p-checkbox"></span></td><td class="left">${Utils.esc(ing.name)}</td><td class="p-col-ratio">${ScalingEngine.formatRatio(ing, rec.ingredients, rec.anchorId)}</td><td class="right">${ScalingEngine.formatQty(ing.ratio * rec.scale)}</td><td>${Utils.esc(ing.unit || 'g')}</td></tr>`).join('')}</tbody></table></div>
+      <div class="p-sheet-grand"><span>최종 총 합계</span><span>${ScalingEngine.formatQty(grand.grandTotal)} g</span></div>
+      <div class="p-memo-box p-meta-block"><h4>메모</h4>${Utils.esc(rec.memo || '')}</div>
+    `;
+  }
+};
+
+const WeighMode = {
+  isOpen: false, fontSize: 'lg', showRatio: false,
+  open() { if (!UI.getActiveRecipe()) return; this.isOpen = true; document.getElementById('weighOverlay').classList.add('open'); this.applyClasses(); this.render(); },
+  close() { this.isOpen = false; document.getElementById('weighOverlay').classList.remove('open'); UI.render(); },
+  applyClasses() { document.getElementById('weighOverlay').className = `open font-${this.fontSize}` + (!this.showRatio ? ' hide-ratio' : ''); },
+  setFont(sz) { this.fontSize = sz; this.applyClasses(); },
+  toggleRatio() { this.showRatio = !this.showRatio; this.applyClasses(); },
+  toggleMainCheck(ingId, checked) {
+    const rec = UI.getActiveRecipe(); const ing = rec && rec.ingredients.find(x => x.id === ingId);
+    if (!ing) return; ing.checked = checked; Storage.save(State); CloudSync.schedulePush(); this.render();
+  },
+  uncheckAll() { const rec = UI.getActiveRecipe(); if (!rec) return; rec.ingredients.forEach(i => i.checked = false); PersistAndRender(); this.render(); },
+  render() {
+    const rec = UI.getActiveRecipe(); if (!rec) return;
+    const grand = ScalingEngine.getGrandTotals(rec);
+    document.getElementById('weighTitle').textContent = rec.name;
+    document.getElementById('weighBadge').textContent = [rec.workspace || '미지정', rec.category, rec.subCategory].filter(Boolean).join(' > ');
+    document.getElementById('weighBody').innerHTML = `<div class="weigh-wrap"><div class="weigh-card"><div class="weigh-card-head"><span>본 레시피</span><span>${ScalingEngine.formatQty(grand.mainSubtotal)}g</span></div><table class="weigh-table"><thead><tr><th style="text-align:left;">재료명</th><th class="weigh-ratio-col">배합비</th><th style="text-align:right;">중량</th><th>완료</th></tr></thead><tbody>${rec.ingredients.map(ing => `<tr class="${ing.checked ? 'is-checked' : ''}"><td class="weigh-name-cell">${Utils.esc(ing.name)}</td><td class="weigh-ratio-col">${ScalingEngine.formatRatio(ing, rec.ingredients, rec.anchorId)}</td><td class="weigh-num-cell">${ScalingEngine.formatQty(ing.ratio * rec.scale)} ${Utils.esc(ing.unit || 'g')}</td><td class="weigh-check-cell"><label class="weigh-check-label"><input type="checkbox" class="weigh-check" ${ing.checked ? 'checked' : ''} onchange="WeighMode.toggleMainCheck('${ing.id}', this.checked)"></label></td></tr>`).join('')}</tbody></table></div></div>`;
+    document.getElementById('weighGrandBar').innerHTML = `<span>총 계량 합계</span><span class="weigh-grand-val">${ScalingEngine.formatQty(grand.grandTotal)} g</span>`;
+  }
+};
+
+const AppLock = {
+  ADMIN_PW: '1129', adminVerified: false,
+  init() {
+    const el = document.getElementById('lockOverlay');
+    if (el) el.style.display = 'flex';
+    setTimeout(() => document.getElementById('lockPwInput')?.focus(), 80);
+  },
+  unlock() {
+    const inp = document.getElementById('lockPwInput'), err = document.getElementById('lockErr');
+    if ((inp.value || '').trim() === Storage.getAppPassword()) {
+      err.textContent = ''; inp.value = '';
+      document.getElementById('lockOverlay').style.display = 'none';
+      CloudSync.init();
+    } else { err.textContent = '비밀번호가 일치하지 않습니다.'; inp.value = ''; inp.focus(); }
+  },
+  verifyAdmin() {
+    if ((document.getElementById('adminPwInput').value || '').trim() === this.ADMIN_PW) {
+      this.adminVerified = true;
+      document.getElementById('adminAuthStep').classList.add('hidden');
+      document.getElementById('adminChangeStep').classList.remove('hidden');
+    } else document.getElementById('adminErrMsg').textContent = '관리자 비밀번호가 올바르지 않습니다.';
+  },
+  changeScreenPassword() {
+    const pw1 = (document.getElementById('newAppPw').value || '').trim();
+    const pw2 = (document.getElementById('newAppPwConfirm').value || '').trim();
+    if (!pw1 || pw1 !== pw2) { document.getElementById('adminChangeMsg').textContent = '비밀번호가 일치하지 않습니다.'; return; }
+    Storage.setAppPassword(pw1); Utils.showToast('화면 비밀번호가 변경되었습니다.');
+  }
+};
+
+/* ==========================================================================
+ * 7. UI 렌더링 & 3단 폴더 관리 (작업장 -> 대분류 -> 중분류)
+ * ========================================================================== */
+const UI = {
+  getActiveRecipe() { return State.recipes.find(r => r.id === AppView.activeRecipeId) || null; },
+  openModal(id) { document.getElementById(id).classList.add('open'); },
+  closeModal(id) { document.getElementById(id).classList.remove('open'); if (id === 'settingsModal') AppLock.adminVerified = false; },
+  toggleDrawer(force) {
+    const d = document.getElementById('drawer'), b = document.getElementById('drawerBackdrop');
+    const open = force !== undefined ? force : !d.classList.contains('open');
+    d.classList.toggle('open', open); b.classList.toggle('open', open);
+  },
+
+  toggleWsExpand(w) {
+    if (AppView.expandedWs.has(w)) AppView.expandedWs.delete(w);
+    else AppView.expandedWs.add(w);
+    this.renderDrawer();
+  },
+  toggleCatExpand(cKey) {
+    if (AppView.expandedCat.has(cKey)) AppView.expandedCat.delete(cKey);
+    else AppView.expandedCat.add(cKey);
+    this.renderDrawer();
+  },
+
+  addWorkspace() {
+    const name = prompt('추가할 작업장(1단계) 이름을 입력하세요:\n(예: 본점, 간절곶점, 개발실)');
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    if (State.workspaces.includes(clean)) return Utils.showToast('이미 존재하는 작업장입니다.');
+    FolderTree.ensureWs(clean);
+    AppView.expandedWs.add(clean);
+    AppView.nav = 'workspace'; AppView.selectedWorkspace = clean; AppView.selectedCategory = '전체'; AppView.selectedSubCategory = '전체';
+    PersistAndRender();
+    Utils.showToast(`"${clean}" 작업장이 추가되었습니다.`);
+  },
+  renameWorkspace(oldName) {
+    const name = prompt(`"${oldName}" 작업장 새 이름:`, oldName);
+    if (!name || !name.trim() || name.trim() === oldName) return;
+    const clean = name.trim();
+    const idx = State.workspaces.indexOf(oldName);
+    if (idx !== -1) State.workspaces[idx] = clean;
+    if (State.folderTree[oldName]) { State.folderTree[clean] = State.folderTree[oldName]; delete State.folderTree[oldName]; }
+    State.recipes.forEach(r => { if (r.workspace === oldName) r.workspace = clean; });
+    if (AppView.selectedWorkspace === oldName) AppView.selectedWorkspace = clean;
+    AppView.expandedWs.delete(oldName); AppView.expandedWs.add(clean);
+    PersistAndRender();
+  },
+  deleteWorkspace(wsName) {
+    const cnt = State.recipes.filter(r => r.workspace === wsName).length;
+    if (!confirm(`"${wsName}" 작업장을 삭제할까요?\n(포함된 레시피 ${cnt}개는 '미지정'으로 이동합니다)`)) return;
+    State.workspaces = State.workspaces.filter(w => w !== wsName);
+    delete State.folderTree[wsName];
+    State.recipes.forEach(r => { if (r.workspace === wsName) r.workspace = ''; });
+    if (AppView.selectedWorkspace === wsName) { AppView.nav = 'all'; AppView.selectedWorkspace = '__all__'; AppView.selectedCategory = '전체'; AppView.selectedSubCategory = '전체'; }
+    PersistAndRender();
+  },
+
+  addCategoryFolder(ws) {
+    const label = ws ? `"${ws}" 안에` : '전체에';
+    const name = prompt(`${label} 추가할 대분류(2단계) 폴더 이름:\n(예: 식사빵, 구움과자, 크림)`);
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    FolderTree.ensureCat(ws, clean);
+    if (ws) {
+      AppView.expandedWs.add(ws);
+      AppView.nav = 'workspace'; AppView.selectedWorkspace = ws;
+    }
+    AppView.selectedCategory = clean; AppView.selectedSubCategory = '전체';
+    PersistAndRender();
+    Utils.showToast(`대분류 "${clean}" 폴더가 추가되었습니다.`);
+  },
+  renameCategoryFolder(ws, oldCat) {
+    const name = prompt(`대분류 "${oldCat}" 새 이름:`, oldCat);
+    if (!name || !name.trim() || name.trim() === oldCat) return;
+    const clean = name.trim();
+    if (ws && State.folderTree[ws]?.[oldCat]) {
+      State.folderTree[ws][clean] = State.folderTree[ws][oldCat];
+      delete State.folderTree[ws][oldCat];
+      State.recipes.forEach(r => { if (r.workspace === ws && r.category === oldCat) r.category = clean; });
+    } else {
+      State.recipes.forEach(r => { if (r.category === oldCat) r.category = clean; });
+    }
+    if (!State.categories.includes(clean)) State.categories.push(clean);
+    if (AppView.selectedCategory === oldCat) AppView.selectedCategory = clean;
+    PersistAndRender();
+  },
+  deleteCategoryFolder(ws, cat) {
+    if (!confirm(`대분류 "${cat}" 폴더를 삭제할까요?\n(레시피는 삭제되지 않고 대분류가 비워집니다)`)) return;
+    if (ws && State.folderTree[ws]) {
+      delete State.folderTree[ws][cat];
+      State.recipes.forEach(r => { if (r.workspace === ws && r.category === cat) { r.category = ''; r.subCategory = ''; } });
+    } else {
+      State.categories = State.categories.filter(c => c !== cat);
+      State.recipes.forEach(r => { if (r.category === cat) { r.category = ''; r.subCategory = ''; } });
+    }
+    if (AppView.selectedCategory === cat) { AppView.selectedCategory = '전체'; AppView.selectedSubCategory = '전체'; }
+    PersistAndRender();
+  },
+
+  addSubCategoryFolder(ws, cat) {
+    if (!cat || cat === '전체' || cat === '__uncat__') return Utils.showToast('먼저 대분류를 선택하세요.');
+    const name = prompt(`"${ws ? ws + ' > ' : ''}${cat}" 안에 추가할 중분류(3단계) 폴더 이름:\n(예: 바게트류, 소금빵류, 초코쿠키)`);
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    FolderTree.ensureSub(ws, cat, clean);
+    if (ws) { AppView.expandedWs.add(ws); AppView.expandedCat.add(`${ws}::${cat}`); AppView.nav = 'workspace'; AppView.selectedWorkspace = ws; }
+    AppView.selectedCategory = cat; AppView.selectedSubCategory = clean;
+    PersistAndRender();
+    Utils.showToast(`중분류 "${clean}" 폴더가 추가되었습니다.`);
+  },
+  renameSubCategoryFolder(ws, cat, oldSub) {
+    const name = prompt(`중분류 "${oldSub}" 새 이름:`, oldSub);
+    if (!name || !name.trim() || name.trim() === oldSub) return;
+    const clean = name.trim();
+    if (ws && State.folderTree[ws]?.[cat]) {
+      const arr = State.folderTree[ws][cat];
+      const idx = arr.indexOf(oldSub);
+      if (idx !== -1) arr[idx] = clean;
+      State.recipes.forEach(r => { if (r.workspace === ws && r.category === cat && r.subCategory === oldSub) r.subCategory = clean; });
+    }
+    if (AppView.selectedSubCategory === oldSub) AppView.selectedSubCategory = clean;
+    PersistAndRender();
+  },
+  deleteSubCategoryFolder(ws, cat, sub) {
+    if (!confirm(`중분류 "${sub}" 폴더를 삭제할까요?\n(레시피는 삭제되지 않고 상위 대분류로 남습니다)`)) return;
+    if (ws && State.folderTree[ws]?.[cat]) {
+      State.folderTree[ws][cat] = State.folderTree[ws][cat].filter(s => s !== sub);
+      State.recipes.forEach(r => { if (r.workspace === ws && r.category === cat && r.subCategory === sub) r.subCategory = ''; });
+    }
+    if (AppView.selectedSubCategory === sub) AppView.selectedSubCategory = '전체';
+    PersistAndRender();
+  },
+
+  getFilteredAndSortedRecipes() {
+    const q = AppView.searchQuery.trim().toLowerCase();
+    const list = State.recipes.filter(r => {
+      if (AppView.nav === 'workspace') {
+        const w = (r.workspace || '').trim();
+        if (AppView.selectedWorkspace === '__unassigned__') { if (w) return false; }
+        else if (AppView.selectedWorkspace !== '__all__' && w !== AppView.selectedWorkspace) return false;
+      }
+      if (AppView.selectedCategory !== '전체') {
+        if (AppView.selectedCategory === '__uncat__') { if ((r.category || '').trim()) return false; }
+        else if (r.category !== AppView.selectedCategory) return false;
+      }
+      if (AppView.selectedSubCategory !== '전체') {
+        if (AppView.selectedSubCategory === '__unsub__') { if ((r.subCategory || '').trim()) return false; }
+        else if (r.subCategory !== AppView.selectedSubCategory) return false;
+      }
+      if (q) {
+        const hay = `${r.name} ${r.workspace || ''} ${r.category || ''} ${r.subCategory || ''} ${r.memo || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const mode = State.settings.sortMode || 'newest';
+    list.sort((a, b) => {
+      if (mode === 'name') return (a.name || '').localeCompare(b.name || '', 'ko');
+      if (mode === 'newest') return Number(b.createdAt || 0) - Number(a.createdAt || 0);
+      if (mode === 'oldest') return Number(a.createdAt || 0) - Number(b.createdAt || 0);
+      if (mode === 'custom') return Number(a.customOrder ?? 999999) - Number(b.customOrder ?? 999999);
+      return 0;
+    });
+    return list;
+  },
+
+  _ensureSequentialCustomOrder(list) { list.forEach((r, idx) => { r.customOrder = idx; }); },
+  moveRecipeOrder(id, delta) {
+    const list = this.getFilteredAndSortedRecipes();
+    const idx = list.findIndex(r => r.id === id);
+    const targetIdx = idx + delta;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= list.length) return;
+    this._ensureSequentialCustomOrder(list);
+    const tmp = list[idx].customOrder; list[idx].customOrder = list[targetIdx].customOrder; list[targetIdx].customOrder = tmp;
+    State.settings.sortMode = 'custom'; PersistAndRender();
+  },
+  setRecipeOrderNumber(id, newNumStr) {
+    const list = this.getFilteredAndSortedRecipes();
+    const idx = list.findIndex(r => r.id === id);
+    if (idx === -1) return;
+    const targetPos = Math.max(1, Math.min(list.length, parseInt(newNumStr, 10) || (idx + 1))) - 1;
+    const [moved] = list.splice(idx, 1); list.splice(targetPos, 0, moved);
+    this._ensureSequentialCustomOrder(list); State.settings.sortMode = 'custom'; PersistAndRender();
+  },
+
+  openBulkMoveModal() {
+    if (AppView.selectedIds.size === 0) return Utils.showToast('이동할 레시피를 먼저 선택하세요.');
+    document.getElementById('bulkMoveBody').innerHTML = `
+      <p style="margin:0 0 10px;font-size:13px;">선택된 <b>${AppView.selectedIds.size}개</b> 레시피를 이동할 경로를 지정하세요.</p>
+      <div class="meta-field" style="margin-bottom:10px;">
+        <label>1단계: 작업장(폴더)</label>
+        <select id="bulkWsSelect">
+          <option value="__keep__">— 변경 안 함 —</option>
+          <option value="">미지정 (폴더 없음)</option>
+          ${State.workspaces.map(w => `<option value="${Utils.esc(w)}">${Utils.esc(w)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="meta-field" style="margin-bottom:10px;">
+        <label>2단계: 대분류 (비워두면 유지)</label>
+        <input id="bulkCatInput" list="bulkCatList" placeholder="예: 식사빵">
+        <datalist id="bulkCatList">${State.categories.map(c => `<option value="${Utils.esc(c)}">`).join('')}</datalist>
+      </div>
+      <div class="meta-field">
+        <label>3단계: 중분류 (비워두면 유지)</label>
+        <input id="bulkSubInput" placeholder="예: 소금빵류">
+      </div>
+    `;
+    document.getElementById('confirmBulkMoveBtn').onclick = () => {
+      const wsVal = document.getElementById('bulkWsSelect').value;
+      const catVal = document.getElementById('bulkCatInput').value.trim();
+      const subVal = document.getElementById('bulkSubInput').value.trim();
+      if (wsVal === '__keep__' && !catVal && !subVal) return Utils.showToast('변경할 항목을 입력하세요.');
+      let cnt = 0;
+      State.recipes.forEach(r => {
+        if (!AppView.selectedIds.has(r.id)) return;
+        if (wsVal !== '__keep__') r.workspace = wsVal;
+        if (catVal) r.category = catVal;
+        if (subVal) r.subCategory = subVal;
+        r.updatedAt = Utils.todayISO(); cnt++;
+      });
+      FolderTree.rebuildFromRecipes();
+      AppView.selectedIds.clear();
+      UI.closeModal('bulkMoveModal');
+      PersistAndRender();
+      Utils.showToast(`${cnt}개 레시피 이동 완료`);
+    };
+    UI.openModal('bulkMoveModal');
+  },
+
+  openNewRecipeModal(editRec = null) {
+    document.getElementById('recipeMetaModalTitle').textContent = editRec ? '레시피 정보 / 3단 폴더 수정' : '새 레시피 추가';
+    const defWs = editRec ? (editRec.workspace || '') : ((AppView.nav === 'workspace' && AppView.selectedWorkspace !== '__all__' && AppView.selectedWorkspace !== '__unassigned__') ? AppView.selectedWorkspace : '');
+    const defCat = editRec ? (editRec.category || '') : ((AppView.selectedCategory !== '전체' && AppView.selectedCategory !== '__uncat__') ? AppView.selectedCategory : '');
+    const defSub = editRec ? (editRec.subCategory || '') : ((AppView.selectedSubCategory !== '전체' && AppView.selectedSubCategory !== '__unsub__') ? AppView.selectedSubCategory : '');
+    document.getElementById('recipeMetaModalBody').innerHTML = `
+      <div class="meta-field" style="margin-bottom:10px;"><label>레시피명 *</label><input id="rmName" value="${Utils.esc(editRec ? editRec.name : '')}" placeholder="예: 기본 소금빵"></div>
+      <div class="meta-field" style="margin-bottom:10px;">
+        <label>1단계: 소속 작업장</label>
+        <select id="rmWs">
+          <option value="">미지정</option>
+          ${State.workspaces.map(w => `<option value="${Utils.esc(w)}" ${defWs === w ? 'selected' : ''}>${Utils.esc(w)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="meta-field" style="margin-bottom:10px;">
+        <label>2단계: 대분류</label>
+        <input id="rmCat" list="rmCatList" value="${Utils.esc(defCat)}" placeholder="예: 식사빵, 쿠키, 케이크">
+        <datalist id="rmCatList">${State.categories.map(c => `<option value="${Utils.esc(c)}">`).join('')}</datalist>
+      </div>
+      <div class="meta-field">
+        <label>3단계: 중분류 (하위 폴더)</label>
+        <input id="rmSub" value="${Utils.esc(defSub)}" placeholder="예: 소금빵류, 초코쿠키, 시트">
+      </div>
+    `;
+    document.getElementById('saveRecipeMetaBtn').onclick = () => {
+      const name = document.getElementById('rmName').value.trim();
+      const ws = document.getElementById('rmWs').value;
+      const cat = document.getElementById('rmCat').value.trim();
+      const sub = document.getElementById('rmSub').value.trim();
+      if (!name) return Utils.showToast('레시피명을 입력하세요.');
+      if (editRec) {
+        editRec.name = name; editRec.workspace = ws; editRec.category = cat; editRec.subCategory = sub; editRec.updatedAt = Utils.todayISO();
+        Utils.showToast('수정되었습니다.');
+      } else {
+        const ing1 = { id: Utils.uid('ing'), name: '강력분', ratio: 1000, unit: 'g', checked: false };
+        const nr = {
+          id: Utils.uid('rec'), name, workspace: ws, category: cat, subCategory: sub, favorite: false,
+          ingredients: [ing1], anchorId: ing1.id, scale: 1, defaultScale: 1,
+          originalSnapshot: null, subRecipes: [], memo: '',
+          createdAt: Date.now(), customOrder: State.recipes.length, updatedAt: Utils.todayISO()
+        };
+        ScalingEngine.snapshotRecipe(nr);
+        State.recipes.unshift(nr);
+        AppView.activeRecipeId = nr.id;
+        Utils.showToast(`"${name}" 추가 완료`);
+      }
+      FolderTree.rebuildFromRecipes();
+      UI.closeModal('recipeMetaModal');
+      PersistAndRender();
+    };
+    UI.openModal('recipeMetaModal');
+    setTimeout(() => document.getElementById('rmName')?.focus(), 60);
+  },
+
+  openSettingsModal(keepAdmin = false) {
+    if (!keepAdmin) AppLock.adminVerified = false;
+    document.getElementById('settingsBody').innerHTML = `
+      <div class="option-box" style="background:#F0F9FF;border-color:#BAE6FD;">
+        <div style="font-weight:700;color:#0369A1;margin-bottom:6px;">☁️ PC ↔ 모바일 실시간 연동 (Firebase)</div>
+        <label><input type="checkbox" id="setSyncEnabled" ${Storage.isSyncEnabled() ? 'checked' : ''}> <b>실시간 클라우드 동기화 사용</b></label>
+        <div class="meta-field" style="margin:6px 0;"><label>동기화 방 코드 (PC와 폰에 같은 코드 입력)</label><input id="setSyncRoom" value="${Utils.esc(Storage.getSyncRoom())}"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="tool-btn primary" type="button" onclick="CloudSync.uploadLocalToCloud()">⬆ 현재 기기 → 클라우드</button>
+          <button class="tool-btn" type="button" onclick="CloudSync.downloadCloudToLocal()">⬇ 클라우드 → 현재 기기</button>
+        </div>
+      </div>
+      <div class="meta-field" style="margin-bottom:10px;">
+        <label>Gemini API 키 (이미지/PDF/손글씨 자동 인식용)</label>
+        <input type="password" id="setApiKey" value="${Utils.esc(localStorage.getItem(Storage.KEY_API) || '')}" placeholder="AIza...">
+        <div style="font-size:11px;color:#64748B;margin-top:3px;">* 키는 현재 브라우저 localStorage에만 저장되며 클라우드·백업 파일에는 포함되지 않습니다.</div>
+      </div>
+      <div class="meta-field" style="margin-bottom:10px;">
+        <label>Gemini 모델명 (비워두면 스캔 시 자동 탐색)</label>
+        <div style="display:flex;gap:6px;">
+          <input id="setGeminiModel" style="flex:1;" value="${Utils.esc(Storage.getGeminiModel())}" placeholder="예: gemini-3.5-flash-lite">
+          <button class="tool-btn" type="button" onclick="document.getElementById('setGeminiModel').value='';Storage.setGeminiModel('');Utils.showToast('자동 탐색 모드로 초기화되었습니다.');">자동 초기화</button>
+        </div>
+      </div>
+      <div class="option-box"><label><input type="checkbox" id="setMlGram" ${State.settings.countMlAsGram ? 'checked' : ''}> <b>ml / L 단위를 g / kg 총량 합계에 1:1 합산</b> (우유·물·생크림 등)</label></div>
+      <div class="admin-pw-box">
+        <div style="font-weight:700;margin-bottom:6px;">🔐 첫 화면 비밀번호 변경 (관리자 전용)</div>
+        <div id="adminAuthStep" class="${AppLock.adminVerified ? 'hidden' : ''}">
+          <div style="display:flex;gap:6px;"><input type="password" inputmode="numeric" id="adminPwInput" style="margin:0;flex:1;" placeholder="관리자 비밀번호 입력"><button class="tool-btn primary" type="button" onclick="AppLock.verifyAdmin()">인증</button></div>
+          <div id="adminErrMsg" style="font-size:11.5px;color:var(--danger);margin-top:4px;"></div>
+        </div>
+        <div id="adminChangeStep" class="${AppLock.adminVerified ? '' : 'hidden'}">
+          <input type="password" inputmode="numeric" id="newAppPw" placeholder="새 비밀번호">
+          <input type="password" inputmode="numeric" id="newAppPwConfirm" placeholder="새 비밀번호 확인">
+          <button class="tool-btn primary" type="button" style="width:100%;justify-content:center;" onclick="AppLock.changeScreenPassword()">변경 저장</button>
+          <div id="adminChangeMsg" style="font-size:11.5px;margin-top:4px;"></div>
+        </div>
+      </div>
+    `;
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      const prevRoom = Storage.getSyncRoom(), prevEn = Storage.isSyncEnabled();
+      const nextEn = document.getElementById('setSyncEnabled').checked;
+      const nextRoom = Storage.setSyncRoom(document.getElementById('setSyncRoom').value);
+      Storage.setSyncEnabled(nextEn);
+      Storage.setApiKey(document.getElementById('setApiKey').value);
+      Storage.setGeminiModel(document.getElementById('setGeminiModel').value);
+      State.settings.countMlAsGram = document.getElementById('setMlGram').checked;
+      UI.closeModal('settingsModal');
+      PersistAndRender();
+      if (nextEn !== prevEn || nextRoom !== prevRoom) CloudSync.init();
+      Utils.showToast('설정이 저장되었습니다.');
+    };
+    UI.openModal('settingsModal');
+  },
+
+  openFriendShareModal() {
+    document.getElementById('friendShareBody').innerHTML = State.recipes.map(r => `<label style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #F1F5F9;"><input type="checkbox" class="fs-chk" value="${r.id}" checked><span>${Utils.esc(r.name)}</span></label>`).join('');
+    document.getElementById('confirmFriendExportBtn').onclick = () => {
+      const ids = [...document.querySelectorAll('.fs-chk:checked')].map(el => el.value);
+      BackupSchemaAdapter.exportCompatibleBak(true, ids);
+      UI.closeModal('friendShareModal');
+    };
+    UI.openModal('friendShareModal');
+  },
+
+  renderDrawer() {
+    const box = document.getElementById('drawerDynamicContent');
+    if (!box) return;
+    const totalCnt = State.recipes.length;
+    const unCnt = State.recipes.filter(r => !(r.workspace || '').trim()).length;
+
+    const wsHtml = State.workspaces.map(w => {
+      const wsCnt = State.recipes.filter(r => r.workspace === w).length;
+      const isWsAllActive = AppView.nav === 'workspace' && AppView.selectedWorkspace === w && AppView.selectedCategory === '전체' && AppView.selectedSubCategory === '전체';
+      const isExpanded = AppView.expandedWs.has(w);
+      const cats = FolderTree.getCategoriesForWs(w);
+
+      const catsHtml = isExpanded ? `<div class="drawer-tree-children">
+        <div class="drawer-item sub-l1 pinned-all ${isWsAllActive ? 'active' : ''}" onclick="AppView.nav='workspace';AppView.selectedWorkspace='${Utils.esc(w)}';AppView.selectedCategory='전체';AppView.selectedSubCategory='전체';AppView.activeRecipeId=null;UI.toggleDrawer(false);UI.render()">
+          <span style="font-size:12px;">📌</span>
+          <span class="drawer-item-name">전체 레시피</span>
+          <span class="drawer-count">${wsCnt}</span>
+        </div>
+        ${cats.map(c => {
+          const cKey = `${w}::${c}`;
+          const cCnt = State.recipes.filter(r => r.workspace === w && r.category === c).length;
+          const isCatActive = AppView.nav === 'workspace' && AppView.selectedWorkspace === w && AppView.selectedCategory === c && AppView.selectedSubCategory === '전체';
+          const isCatExp = AppView.expandedCat.has(cKey);
+          const subs = FolderTree.getSubsForWsCat(w, c);
+
+          const subsHtml = (isCatExp && subs.length > 0) ? `<div class="drawer-tree-children l2">
+            ${subs.map(s => {
+              const sCnt = State.recipes.filter(r => r.workspace === w && r.category === c && r.subCategory === s).length;
+              const isSubActive = AppView.nav === 'workspace' && AppView.selectedWorkspace === w && AppView.selectedCategory === c && AppView.selectedSubCategory === s;
+              return `
+                <div class="drawer-item sub-l2 ${isSubActive ? 'active' : ''}" onclick="AppView.nav='workspace';AppView.selectedWorkspace='${Utils.esc(w)}';AppView.selectedCategory='${Utils.esc(c)}';AppView.selectedSubCategory='${Utils.esc(s)}';AppView.activeRecipeId=null;UI.toggleDrawer(false);UI.render()">
+                  <span style="font-size:12px;">📄</span>
+                  <span class="drawer-item-name">${Utils.esc(s)}</span>
+                  <span class="drawer-count">${sCnt}</span>
+                  <span class="drawer-folder-ops" onclick="event.stopPropagation()">
+                    <button title="이름 변경" onclick="UI.renameSubCategoryFolder('${Utils.esc(w)}','${Utils.esc(c)}','${Utils.esc(s)}')">✎</button>
+                    <button title="삭제" onclick="UI.deleteSubCategoryFolder('${Utils.esc(w)}','${Utils.esc(c)}','${Utils.esc(s)}')">✕</button>
+                  </span>
+                </div>`;
+            }).join('')}
+          </div>` : '';
+
+          return `
+            <div class="drawer-item sub-l1 ${isCatActive ? 'active' : ''}" onclick="UI.toggleCatExpand('${Utils.esc(cKey)}')">
+              <span class="drawer-arrow ${isCatExp ? 'open' : ''}" style="${subs.length === 0 ? 'visibility:hidden;' : ''}" title="접기/펼치기" onclick="event.stopPropagation();UI.toggleCatExpand('${Utils.esc(cKey)}')">▶</span>
+              <span style="font-size:12px;">${(isCatExp && subs.length > 0) ? '📂' : '📁'}</span>
+              <span class="drawer-item-name" onclick="event.stopPropagation();AppView.nav='workspace';AppView.selectedWorkspace='${Utils.esc(w)}';AppView.selectedCategory='${Utils.esc(c)}';AppView.selectedSubCategory='전체';AppView.activeRecipeId=null;UI.toggleDrawer(false);UI.render()">${Utils.esc(c)}</span>
+              <span class="drawer-count">${cCnt}</span>
+              <span class="drawer-folder-ops" onclick="event.stopPropagation()">
+                <button title="중분류(+하위폴더) 추가" onclick="UI.addSubCategoryFolder('${Utils.esc(w)}','${Utils.esc(c)}')">＋</button>
+                <button title="이름 변경" onclick="UI.renameCategoryFolder('${Utils.esc(w)}','${Utils.esc(c)}')">✎</button>
+                <button title="삭제" onclick="UI.deleteCategoryFolder('${Utils.esc(w)}','${Utils.esc(c)}')">✕</button>
+              </span>
+            </div>
+            ${subsHtml}`;
+        }).join('')}
+      </div>` : '';
+
+      return `
+        <div class="drawer-item ${isWsAllActive ? 'active' : ''}" onclick="UI.toggleWsExpand('${Utils.esc(w)}')">
+          <span class="drawer-arrow ${isExpanded ? 'open' : ''}" title="접기/펼치기" onclick="event.stopPropagation();UI.toggleWsExpand('${Utils.esc(w)}')">▶</span>
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+          <span class="drawer-item-name" onclick="event.stopPropagation();AppView.nav='workspace';AppView.selectedWorkspace='${Utils.esc(w)}';AppView.selectedCategory='전체';AppView.selectedSubCategory='전체';AppView.activeRecipeId=null;UI.toggleDrawer(false);UI.render()">${Utils.esc(w)}</span>
+          <span class="drawer-count">${wsCnt}</span>
+          <span class="drawer-folder-ops" onclick="event.stopPropagation()">
+            <button title="대분류 폴더 추가" onclick="UI.addCategoryFolder('${Utils.esc(w)}')">＋</button>
+            <button title="이름 변경" onclick="UI.renameWorkspace('${Utils.esc(w)}')">✎</button>
+            <button title="삭제" onclick="UI.deleteWorkspace('${Utils.esc(w)}')">✕</button>
+          </span>
+        </div>
+        ${catsHtml}`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="drawer-section-label"><span>보기</span></div>
+      <button class="drawer-item ${AppView.nav === 'all' ? 'active' : ''}" onclick="AppView.nav='all';AppView.selectedWorkspace='__all__';AppView.selectedCategory='전체';AppView.selectedSubCategory='전체';AppView.activeRecipeId=null;UI.toggleDrawer(false);UI.render()">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+        <span class="drawer-item-name">전체 레시피</span>
+        <span class="drawer-count">${totalCnt}</span>
+      </button>
+      <div class="drawer-divider"></div>
+      <div class="drawer-section-label">
+        <span>작업장 → 대분류 → 중분류</span>
+        <button class="drawer-mini-btn" onclick="UI.addWorkspace()">+ 작업장</button>
+      </div>
+      ${wsHtml || `<div style="padding:8px 16px;font-size:12px;color:#94A3B8;">우측 <b>+ 작업장</b>을 눌러 폴더를 만드세요.<br>폴더 안의 <b>＋</b> 버튼으로 대분류·중분류를 추가할 수 있습니다.</div>`}
+      ${unCnt > 0 ? `
+        <button class="drawer-item ${AppView.nav === 'workspace' && AppView.selectedWorkspace === '__unassigned__' ? 'active' : ''}" onclick="AppView.nav='workspace';AppView.selectedWorkspace='__unassigned__';AppView.selectedCategory='전체';AppView.selectedSubCategory='전체';AppView.activeRecipeId=null;UI.toggleDrawer(false);UI.render()">
+          <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" stroke-dasharray="3 2"/></svg>
+          <span class="drawer-item-name">미지정 (폴더 없음)</span>
+          <span class="drawer-count">${unCnt}</span>
+        </button>
+      ` : ''}
+    `;
+  },
+
+  renderAppBar() {
+    const left = document.getElementById('appBarLeft');
+    const right = document.getElementById('appBarRight');
+    const isListNav = AppView.nav === 'all' || AppView.nav === 'workspace';
+    const activeRec = this.getActiveRecipe();
+    const showingMobileDetail = !AppView.isDesktop && isListNav && activeRec;
+
+    const hamburgerSvg = `<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>`;
+    const backSvg = `<svg viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>`;
+    const plusSvg = `<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>`;
+    const camSvg = `<svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v10H4V8z"/><circle cx="12" cy="13" r="3"/></svg>`;
+    const syncPillHtml = `<button type="button" id="syncStatusPill" class="sync-pill ${CloudSync.status}" onclick="UI.openSettingsModal()"><span class="sync-dot"></span><span>연동</span></button>`;
+
+    if (showingMobileDetail) {
+      left.innerHTML = `<button class="icon-btn" onclick="AppView.activeRecipeId=null;UI.render()">${backSvg}</button><h1 class="app-title editable" onclick="UI.openNewRecipeModal(UI.getActiveRecipe())">${Utils.esc(activeRec.name)}</h1>`;
+      right.innerHTML = `${syncPillHtml}<button class="icon-btn" onclick="UI.addIngredient(UI.getActiveRecipe())">${plusSvg}</button>`;
+    } else {
+      let title = '전체 레시피';
+      if (AppView.nav === 'data') title = '설정 / 데이터 관리';
+      else if (AppView.nav === 'workspace') {
+        const wLabel = AppView.selectedWorkspace === '__unassigned__' ? '미지정' : AppView.selectedWorkspace;
+        const parts = [wLabel];
+        if (AppView.selectedCategory !== '전체') parts.push(AppView.selectedCategory === '__uncat__' ? '미분류' : AppView.selectedCategory);
+        if (AppView.selectedSubCategory !== '전체') parts.push(AppView.selectedSubCategory === '__unsub__' ? '미지정' : AppView.selectedSubCategory);
+        title = parts.join(' > ');
+      }
+      left.innerHTML = `<button class="icon-btn" onclick="UI.toggleDrawer(true)">${hamburgerSvg}</button><h1 class="app-title">${Utils.esc(title)}</h1>`;
+      right.innerHTML = `${syncPillHtml}` + (isListNav ? `<button class="icon-btn" title="새 레시피" onclick="UI.openNewRecipeModal()">${plusSvg}</button><button class="icon-btn" title="스캔" onclick="ScanParser.open()">${camSvg}</button>` : '');
+    }
+    CloudSync.updateBadge();
+  },
+
+  render() {
+    AppView.isDesktop = window.innerWidth >= 1024;
+    this.renderDrawer();
+    this.renderAppBar();
+
+    const wrap = document.getElementById('mainWrap');
+    const main = document.getElementById('mainView');
+    const detail = document.getElementById('detailPane');
+    const summaryBar = document.getElementById('summaryBar');
+    const activeRec = this.getActiveRecipe();
+
+    wrap.className = 'main-wrap';
+    main.className = 'view-container';
+    detail.className = 'view-container hidden';
+    summaryBar.className = 'summary-bar hidden';
+
+    if (AppView.nav === 'data') { main.innerHTML = this.renderDataManagementHtml(); return; }
+
+    if (AppView.isDesktop) {
+      wrap.classList.add('split-mode');
+      main.classList.add('split-list-pane');
+      detail.className = 'view-container split-detail-pane';
+      main.innerHTML = this.renderRecipeListHtml();
+      if (activeRec) {
+        detail.innerHTML = this.renderDetailHtml(activeRec);
+        summaryBar.className = 'summary-bar with-split';
+        summaryBar.innerHTML = this.renderSummaryBarHtml(activeRec);
+      } else {
+        detail.innerHTML = `<div class="split-empty-hint"><h3 style="margin-bottom:8px;">레시피를 선택하거나 새로 추가하세요</h3><p style="font-size:13px;">좌측 메뉴(≡)에서 <b>작업장 → 대분류 → 중분류</b> 3단 폴더를 자유롭게 구성할 수 있습니다.</p></div>`;
+      }
+    } else {
+      if (activeRec) {
+        main.innerHTML = this.renderDetailHtml(activeRec);
+        summaryBar.className = 'summary-bar';
+        summaryBar.innerHTML = this.renderSummaryBarHtml(activeRec);
+      } else {
+        main.innerHTML = this.renderRecipeListHtml();
+      }
+    }
+  },
+
+  renderRecipeListHtml() {
+    const list = this.getFilteredAndSortedRecipes();
+    const sortMode = State.settings.sortMode || 'newest';
+    const currentWs = (AppView.nav === 'workspace' && AppView.selectedWorkspace !== '__all__' && AppView.selectedWorkspace !== '__unassigned__') ? AppView.selectedWorkspace : '';
+    const cats = ['전체', ...FolderTree.getCategoriesForWs(AppView.nav === 'workspace' ? AppView.selectedWorkspace : '__all__')];
+    const hasUncat = State.recipes.some(r => !(r.category || '').trim());
+    if (hasUncat) cats.push('__uncat__');
+
+    const showSubs = AppView.selectedCategory !== '전체' && AppView.selectedCategory !== '__uncat__';
+    const subs = showSubs ? ['전체', ...FolderTree.getSubsForWsCat(AppView.nav === 'workspace' ? AppView.selectedWorkspace : '__all__', AppView.selectedCategory)] : [];
+
+    return `
+      ${AppView.nav === 'workspace' ? `
+        <div class="breadcrumb-bar">
+          <span class="crumb" onclick="AppView.nav='all';AppView.selectedWorkspace='__all__';AppView.selectedCategory='전체';AppView.selectedSubCategory='전체';UI.render()">전체</span>
+          <span>›</span>
+          <span class="crumb" onclick="AppView.selectedCategory='전체';AppView.selectedSubCategory='전체';UI.render()">${Utils.esc(AppView.selectedWorkspace === '__unassigned__' ? '미지정' : AppView.selectedWorkspace)}</span>
+          ${AppView.selectedCategory !== '전체' ? `<span>›</span><span class="crumb" onclick="AppView.selectedSubCategory='전체';UI.render()">${Utils.esc(AppView.selectedCategory === '__uncat__' ? '미분류' : AppView.selectedCategory)}</span>` : ''}
+          ${AppView.selectedSubCategory !== '전체' ? `<span>›</span><span>${Utils.esc(AppView.selectedSubCategory)}</span>` : ''}
+        </div>
+      ` : ''}
+      <div class="search-bar">
+        <input placeholder="전체 레시피명·작업장·대분류·중분류·메모 검색..." value="${Utils.esc(AppView.searchQuery)}" oninput="AppView.searchQuery=this.value;UI.renderRecipeRowsOnly()">
+        ${AppView.searchQuery ? `<button class="tool-btn" onclick="AppView.searchQuery='';UI.render()">지우기</button>` : ''}
+      </div>
+      <div class="sort-bar">
+        <div class="sort-bar-left">
+          <span style="font-weight:700;color:#475569;">정렬:</span>
+          <select class="sort-select" onchange="State.settings.sortMode=this.value;PersistAndRender()">
+            <option value="newest" ${sortMode === 'newest' ? 'selected' : ''}>최신 추가순</option>
+            <option value="oldest" ${sortMode === 'oldest' ? 'selected' : ''}>오래된순</option>
+            <option value="name" ${sortMode === 'name' ? 'selected' : ''}>ㄱㄴㄷ순</option>
+            <option value="custom" ${sortMode === 'custom' ? 'selected' : ''}>사용자 편집 (▲/▼·순번)</option>
+          </select>
+        </div>
+        <div class="sort-bar-right"><span class="badge blue">${list.length}개</span></div>
+      </div>
+      <div class="chip-row">
+        <span class="chip-row-label">대분류</span>
+        ${cats.map(c => {
+          const label = c === '__uncat__' ? '미분류' : c;
+          return `<button class="chip ${AppView.selectedCategory === c ? 'active' : ''}" onclick="AppView.selectedCategory='${Utils.esc(c)}';AppView.selectedSubCategory='전체';UI.render()">${AppView.selectedCategory === c ? '<span class="chip-check">✓</span>' : ''}${Utils.esc(label)}</button>`;
+        }).join('')}
+        <button class="chip chip-add" onclick="UI.addCategoryFolder('${Utils.esc(currentWs)}')">+ 대분류</button>
+      </div>
+      ${showSubs ? `
+        <div class="chip-row sub-chip-row">
+          <span class="chip-row-label">중분류</span>
+          ${subs.map(s => `<button class="chip l2 ${AppView.selectedSubCategory === s ? 'active' : ''}" onclick="AppView.selectedSubCategory='${Utils.esc(s)}';UI.render()">${AppView.selectedSubCategory === s ? '<span class="chip-check">✓</span>' : ''}${Utils.esc(s)}</button>`).join('')}
+          <button class="chip chip-add" onclick="UI.addSubCategoryFolder('${Utils.esc(currentWs)}','${Utils.esc(AppView.selectedCategory)}')">+ 중분류</button>
+        </div>
+      ` : ''}
+      <div class="bulk-bar ${list.length > 0 || AppView.selectedIds.size > 0 ? 'active' : ''}">
+        <div class="bulk-bar-left">
+          <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
+            <input type="checkbox" class="row-sel-check" ${list.length > 0 && list.every(r => AppView.selectedIds.has(r.id)) ? 'checked' : ''} onchange="UI.toggleSelectAllVisible(this.checked)">
+            <span>선택 (${AppView.selectedIds.size})</span>
+          </label>
+        </div>
+        <div class="bulk-bar-right">
+          <button class="tool-btn primary" onclick="UI.openBulkMoveModal()" ${AppView.selectedIds.size === 0 ? 'disabled style="opacity:0.45;"' : ''}>📁 폴더 이동</button>
+          <button class="tool-btn danger" onclick="UI.deleteSelectedRecipes()" ${AppView.selectedIds.size === 0 ? 'disabled style="opacity:0.45;"' : ''}>삭제</button>
+        </div>
+      </div>
+      <div class="recipe-list" id="recipeListItems">${this.buildRecipeRowsInner(list)}</div>
+    `;
+  },
+
+  buildRecipeRowsInner(list) {
+    if (!list.length) {
+      return `<div class="empty-state">표시할 레시피가 없습니다.<br><button class="tool-btn primary" style="margin-top:12px;" onclick="UI.openNewRecipeModal()">+ 새 레시피 추가</button></div>`;
+    }
+    const isCustom = (State.settings.sortMode || 'newest') === 'custom';
+    return list.map((r, idx) => {
+      const totals = ScalingEngine.calcTotals(r.ingredients, r.scale);
+      const isSel = AppView.isDesktop && AppView.activeRecipeId === r.id;
+      const isChecked = AppView.selectedIds.has(r.id);
+      return `
+        <div class="recipe-row ${isSel ? 'selected' : ''}" onclick="AppView.activeRecipeId='${r.id}';UI.render()">
+          <input type="checkbox" class="row-sel-check" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation();UI.toggleSelectRecipe('${r.id}', this.checked)">
+          ${isCustom ? `
+            <div class="custom-order-ctrl" onclick="event.stopPropagation()">
+              <input type="number" min="1" max="${list.length}" class="order-num-input" value="${idx + 1}" onkeydown="if(event.key==='Enter'){this.blur();}" onchange="UI.setRecipeOrderNumber('${r.id}', this.value)">
+              <div class="order-arrow-col">
+                <button class="order-arrow-btn" onclick="UI.moveRecipeOrder('${r.id}', -1)" ${idx === 0 ? 'disabled' : ''}>▲</button>
+                <button class="order-arrow-btn" onclick="UI.moveRecipeOrder('${r.id}', 1)" ${idx === list.length - 1 ? 'disabled' : ''}>▼</button>
+              </div>
+            </div>
+          ` : ''}
+          <div class="recipe-info">
+            <div class="recipe-name">${Utils.esc(r.name)}</div>
+            <div class="recipe-meta">
+              <span class="badge green">${Utils.esc(r.workspace || '미지정')}</span>
+              ${r.category ? `<span class="badge blue">${Utils.esc(r.category)}</span>` : ''}
+              ${r.subCategory ? `<span class="badge indigo">${Utils.esc(r.subCategory)}</span>` : ''}
+              <span>${ScalingEngine.formatQty(totals.displaySum)}g</span>
+            </div>
+          </div>
+          <button class="fav-btn ${r.favorite ? 'active' : ''}" onclick="event.stopPropagation();UI.toggleFav('${r.id}')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${r.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+        </div>
+      `;
+    }).join('');
+  },
+  renderRecipeRowsOnly() {
+    const el = document.getElementById('recipeListItems');
+    if (el) el.innerHTML = this.buildRecipeRowsInner(this.getFilteredAndSortedRecipes());
+  },
+  toggleSelectRecipe(id, checked) { if (checked) AppView.selectedIds.add(id); else AppView.selectedIds.delete(id); this.render(); },
+  toggleSelectAllVisible(checked) {
+    const list = this.getFilteredAndSortedRecipes();
+    if (checked) list.forEach(r => AppView.selectedIds.add(r.id));
+    else list.forEach(r => AppView.selectedIds.delete(r.id));
+    this.render();
+  },
+  deleteSelectedRecipes() {
+    const ids = [...AppView.selectedIds];
+    if (!ids.length || !confirm(`선택한 ${ids.length}개 레시피를 삭제할까요?`)) return;
+    const set = new Set(ids);
+    State.recipes = State.recipes.filter(r => !set.has(r.id));
+    AppView.selectedIds.clear();
+    if (set.has(AppView.activeRecipeId)) AppView.activeRecipeId = null;
+    PersistAndRender();
+    Utils.showToast(`${ids.length}개 삭제 완료`);
+  },
+  toggleFav(id) {
+    const r = State.recipes.find(x => x.id === id);
+    if (r) { r.favorite = !r.favorite; r.updatedAt = Utils.todayISO(); PersistAndRender(); }
+  },
+
+  renderDetailHtml(rec) {
+    const anchor = rec.ingredients.find(i => i.id === rec.anchorId) || rec.ingredients[0];
+    const anchorWeight = anchor ? ScalingEngine.formatQty(anchor.ratio * rec.scale) : '0';
+    const totals = ScalingEngine.calcTotals(rec.ingredients, rec.scale);
+    const mult = ScalingEngine.getMultiplier(rec);
+    return `
+      <div class="detail-inner">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <h2 style="margin:0;font-size:20px;cursor:pointer;" onclick="UI.openNewRecipeModal(UI.getActiveRecipe())">${Utils.esc(rec.name)}</h2>
+            <span class="badge green">${Utils.esc(rec.workspace || '미지정')}</span>
+            ${rec.category ? `<span class="badge blue">${Utils.esc(rec.category)}</span>` : ''}
+            ${rec.subCategory ? `<span class="badge indigo">${Utils.esc(rec.subCategory)}</span>` : ''}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button class="tool-btn" onclick="UI.openNewRecipeModal(UI.getActiveRecipe())">📁 폴더 변경</button>
+            <button class="tool-btn" onclick="UI.addIngredient(UI.getActiveRecipe())">+ 재료</button>
+            <button class="tool-btn" onclick="WeighMode.open()">⚖️ 계량</button>
+            <button class="tool-btn primary" onclick="PrintForm.open()">🖨️ 인쇄</button>
+          </div>
+        </div>
+        <div class="ext-toolbar">
+          <div class="ext-group">
+            <div class="mode-toggle">
+              <button class="${!AppView.editMode ? 'active' : ''}" onclick="AppView.editMode=false;UI.render()">계산 모드</button>
+              <button class="${AppView.editMode ? 'active' : ''}" onclick="AppView.editMode=true;UI.render()">비율·편집</button>
+            </div>
+            <select class="tool-select" onchange="State.settings.precision=this.value;PersistAndRender()">
+              <option value="app" ${State.settings.precision === 'app' ? 'selected' : ''}>소수점: 자동</option>
+              <option value="0" ${State.settings.precision === '0' ? 'selected' : ''}>정수</option>
+              <option value="1" ${State.settings.precision === '1' ? 'selected' : ''}>1자리</option>
+              <option value="2" ${State.settings.precision === '2' ? 'selected' : ''}>2자리</option>
+            </select>
+          </div>
+          <div class="ext-group">
+            <span class="mult-pill ${Math.abs(mult - 1) > 0.005 ? 'changed' : ''}">배수 ×${mult.toFixed(2)}</span>
+            <button class="tool-btn subtle" onclick="UI.applyMultiplier(1)">×1</button>
+            <button class="tool-btn subtle" onclick="UI.applyMultiplier(2)">×2</button>
+            <button class="tool-btn subtle" onclick="UI.resetRecipe()">↺ 원복</button>
+          </div>
+        </div>
+        <div class="calc-top-grid">
+          <div class="calc-field"><label>기준재료</label><div class="spinner-wrap"><select class="spinner-select" id="anchorSelect" onchange="UI.changeAnchor(this.value)">${rec.ingredients.map(i => `<option value="${i.id}" ${(anchor && anchor.id === i.id) ? 'selected' : ''}>${Utils.esc(i.name)}</option>`).join('')}</select></div></div>
+          <div class="calc-field"><label>중량</label><input type="number" step="any" class="weight-box" id="anchorWeightInput" value="${anchorWeight}" onkeydown="if(event.key==='Enter')UI.runCalc()"></div>
+          <button class="btn-calc" onclick="UI.runCalc()">계산</button>
+        </div>
+        <div class="recipe-table-wrap ${AppView.hideRatio ? 'hide-ratio-col' : ''} ${AppView.editMode ? 'edit-mode-active' : ''}">
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th class="col-no">No.</th>
+                <th class="col-name">재료</th>
+                <th class="col-ratio">배합비(%)</th>
+                <th class="col-calc">계산값</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rec.ingredients.map((ing, idx) => `
+                <tr class="${ing.checked ? 'is-checked' : ''} ${(anchor && anchor.id === ing.id) ? 'is-anchor' : ''}">
+                  <td class="no-cell">${idx + 1}</td>
+                  <td><div class="cell-unit-wrap"><input class="cell-input name-txt" value="${Utils.esc(ing.name)}" onpaste="UI.handleIngredientPaste(event, '${ing.id}')" onchange="UI.onIngNameChange('${ing.id}', this.value)">${AppView.editMode ? `<select class="unit-mini" onchange="UI.onIngUnitChange('${ing.id}', this.value)">${UNITS.map(u => `<option value="${u}" ${(ing.unit || 'g') === u ? 'selected' : ''}>${u}</option>`).join('')}</select>` : (ing.unit && ing.unit !== 'g' ? `<span style="font-size:11px;color:#555;">${Utils.esc(ing.unit)}</span>` : '')}</div></td>
+                  <td class="ratio-cell"><input type="number" step="any" class="cell-input" value="${ScalingEngine.formatRatio(ing, rec.ingredients, anchor && anchor.id)}" onpaste="UI.handleIngredientPaste(event, '${ing.id}')" onchange="UI.onIngRatioChange('${ing.id}', this.value)"></td>
+                  <td><input type="number" step="any" class="cell-input val-txt" value="${ScalingEngine.formatQty(ing.ratio * rec.scale)}" onpaste="UI.handleIngredientPaste(event, '${ing.id}')" onchange="UI.onIngCalcChange('${ing.id}', this.value)"></td>
+                  <td><div class="row-ops-cell"><input type="checkbox" class="row-check" ${ing.checked ? 'checked' : ''} onchange="UI.onIngCheck('${ing.id}', this.checked)"><button type="button" class="row-del-btn" title="행 삭제" onclick="UI.delIng('${ing.id}')">✕</button></div></td>
+                </tr>
+              `).join('')}
+            </tbody>
+            <tfoot><tr><td></td><td>계</td><td class="sum-ratio-cell">${ScalingEngine.formatQty(totals.ratioSum, '1')}</td><td class="sum-val"><input type="number" step="any" class="cell-input sum-val-input" value="${ScalingEngine.formatQty(totals.displaySum)}" onchange="UI.onMainSubtotalChange(this.value)"></td><td></td></tr></tfoot>
+          </table>
+        </div>
+        <div class="table-actions-row">
+          <div class="table-actions-left">
+            <button type="button" class="tool-btn" onclick="UI.addIngredient(UI.getActiveRecipe())">+ 재료 행 추가</button>
+            <button type="button" class="tool-btn" onclick="UI.addSubRecipe()">+ 토핑/서브 레시피 추가</button>
+          </div>
+          <span class="table-actions-hint">계산값·총량·배합비 직접 수정 시 자동 역산</span>
+        </div>
+        ${(rec.subRecipes || []).map(sub => {
+          const st = ScalingEngine.calcTotals(sub.ingredients, sub.scale);
+          const subMult = (!sub.defaultScale || sub.defaultScale <= 0) ? 1 : (sub.scale / sub.defaultScale);
+          return `
+            <div class="sub-card ${sub.isLocked ? 'is-locked' : ''}">
+              <div class="sub-card-head">
+                <div class="sub-card-title-wrap">
+                  <span class="sub-badge ${sub.isLocked ? 'locked' : ''}">${sub.isLocked ? '고정' : '연동'}</span>
+                  <input class="sub-name-input" value="${Utils.esc(sub.name)}" onchange="UI.onSubNameChange('${sub.id}', this.value)">
+                </div>
+                <div class="sub-card-ops">
+                  <button type="button" class="sub-lock-btn ${sub.isLocked ? 'locked' : ''}" onclick="UI.toggleSubLock('${sub.id}')">${sub.isLocked ? '🔒 독립 고정' : '🔗 본 배합 연동'}</button>
+                  <button type="button" class="tool-btn" onclick="UI.addSubIng('${sub.id}')">+ 재료</button>
+                  <button type="button" class="row-del-btn" title="토핑/서브 삭제" onclick="UI.delSubRecipe('${sub.id}')">✕</button>
+                </div>
+              </div>
+              <div class="sub-meta-row">
+                <span>배율 ×${subMult.toFixed(2)}</span>
+                <label class="sub-subtotal-wrap">
+                  <span>소계(g):</span>
+                  <input type="number" step="any" class="sub-subtotal-input" value="${ScalingEngine.formatQty(st.displaySum)}" onchange="UI.onSubSubtotalChange('${sub.id}', this.value)">
+                </label>
+              </div>
+              <div class="recipe-table-wrap ${AppView.hideRatio ? 'hide-ratio-col' : ''} ${AppView.editMode ? 'edit-mode-active' : ''}">
+                <table class="app-table">
+                  <thead>
+                    <tr>
+                      <th class="col-no">No.</th>
+                      <th class="col-name">토핑/서브 재료</th>
+                      <th class="col-ratio">배합비(%)</th>
+                      <th class="col-calc">계산값</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${(sub.ingredients || []).map((ing, idx) => `
+                      <tr class="${ing.checked ? 'is-checked' : ''}">
+                        <td class="no-cell">${idx + 1}</td>
+                        <td><div class="cell-unit-wrap"><input class="cell-input name-txt" value="${Utils.esc(ing.name)}" onchange="UI.onSubIngNameChange('${sub.id}', '${ing.id}', this.value)">${AppView.editMode ? `<select class="unit-mini" onchange="UI.onSubIngUnitChange('${sub.id}', '${ing.id}', this.value)">${UNITS.map(u => `<option value="${u}" ${(ing.unit || 'g') === u ? 'selected' : ''}>${u}</option>`).join('')}</select>` : (ing.unit && ing.unit !== 'g' ? `<span style="font-size:11px;color:#555;">${Utils.esc(ing.unit)}</span>` : '')}</div></td>
+                        <td class="ratio-cell"><input type="number" step="any" class="cell-input" value="${ScalingEngine.formatRatio(ing, sub.ingredients, sub.ingredients[0] && sub.ingredients[0].id)}" onchange="UI.onSubIngRatioChange('${sub.id}', '${ing.id}', this.value)"></td>
+                        <td><input type="number" step="any" class="cell-input val-txt" value="${ScalingEngine.formatQty(ing.ratio * sub.scale)}" onchange="UI.onSubIngCalcChange('${sub.id}', '${ing.id}', this.value)"></td>
+                        <td><div class="row-ops-cell"><input type="checkbox" class="row-check" ${ing.checked ? 'checked' : ''} onchange="UI.onSubIngCheck('${sub.id}', '${ing.id}', this.checked)"><button type="button" class="row-del-btn" title="행 삭제" onclick="UI.delSubIng('${sub.id}', '${ing.id}')">✕</button></div></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td></td>
+                      <td>소계</td>
+                      <td class="sum-ratio-cell">${ScalingEngine.formatQty(st.ratioSum, '1')}</td>
+                      <td class="sum-val"><input type="number" step="any" class="cell-input sum-val-input" value="${ScalingEngine.formatQty(st.displaySum)}" onchange="UI.onSubSubtotalChange('${sub.id}', this.value)"></td>
+                      <td></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <textarea class="sub-memo-box" placeholder="이 토핑/크림 공정 메모..." oninput="UI.onSubMemoInput('${sub.id}', this.value)">${Utils.esc(sub.memo || '')}</textarea>
+            </div>
+          `;
+        }).join('')}
+        <div class="memo-section"><div class="memo-label"><span>메모</span></div><textarea class="memo-box" placeholder="메모를 입력하세요..." oninput="UI.onMainMemoInput(this.value)">${Utils.esc(rec.memo || '')}</textarea></div>
+      </div>
+    `;
+  },
+
+  renderSummaryBarHtml(rec) {
+    const g = ScalingEngine.getGrandTotals(rec);
+    const subChips = (g.subs || []).map(s => `<span class="summary-chip">${Utils.esc(s.name)}${s.isLocked ? ' (고정)' : ''}: <b>${ScalingEngine.formatQty(s.subtotal)}g</b></span>`).join('');
+    return `<div class="summary-items"><span class="summary-chip">본 레시피: <b>${ScalingEngine.formatQty(g.mainSubtotal)}g</b></span>${subChips}</div><div class="summary-grand">총 합계: ${ScalingEngine.formatQty(g.grandTotal)}g</div>`;
+  },
+
+  renderDataManagementHtml() {
+    return `
+      <div class="data-screen">
+        <div class="data-card" style="border-left:4px solid var(--blue);">
+          <h3>☁️ 실시간 동기화 상태 (Firebase)</h3>
+          <p class="desc">현재 방 코드: <b>${Utils.esc(Storage.getSyncRoom())}</b> · 상태: <b>${Utils.esc(CloudSync.status)}</b></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="tool-btn primary" onclick="CloudSync.uploadLocalToCloud()">⬆ 기기 → 클라우드 업로드</button>
+            <button class="tool-btn" onclick="CloudSync.downloadCloudToLocal()">⬇ 클라우드 새로고침</button>
+            <button class="tool-btn" onclick="UI.openSettingsModal()">⚙ 방 코드/설정</button>
+          </div>
+        </div>
+        <div class="data-card">
+          <h3>📁 작업장(3단 폴더 포함) 선택 백업 & 독립 추가 불러오기</h3>
+          <p class="desc">특정 작업장의 대분류·중분류 폴더 구조까지 함께 백업하거나 독립 추가합니다.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <select id="exportWsSelect" class="tool-select" style="flex:1;min-width:160px;padding:8px;">
+              <option value="__all__">전체 작업장 (${State.recipes.length}개)</option>
+              ${State.workspaces.map(w => `<option value="${Utils.esc(w)}">${Utils.esc(w)} (${State.recipes.filter(r => r.workspace === w).length}개)</option>`).join('')}
+              <option value="__unassigned__">미지정 (${State.recipes.filter(r => !(r.workspace || '').trim()).length}개)</option>
+            </select>
+            <button class="tool-btn primary" style="padding:8px 14px;" onclick="BackupSchemaAdapter.exportWorkspaceJson(document.getElementById('exportWsSelect').value)">선택 작업장 백업 (.JSON)</button>
+          </div>
+          <button class="btn-app-outline" onclick="document.getElementById('hiddenImportWorkspace').click()">작업장 백업 파일 독립 추가 불러오기</button>
+        </div>
+        <div class="data-card">
+          <h3>원본 앱 .BAK 호환 & 전체 백업</h3>
+          <button class="btn-app-blue" onclick="document.getElementById('hiddenImportReplace').click()">.BAK 파일 가져오기 (덮어쓰기)</button>
+          <button class="btn-app-blue" onclick="document.getElementById('hiddenImportFriend').click()">친구 레시피 .BAK 가져오기 (추가)</button>
+          <button class="btn-app-outline" onclick="BackupSchemaAdapter.exportCompatibleBak(false)">.BAK 파일로 내보내기</button>
+          <button class="btn-app-outline" onclick="UI.openFriendShareModal()">친구 공유용 .BAK 내보내기</button>
+          <button class="btn-app-outline" onclick="BackupSchemaAdapter.exportExcel()">엑셀(.XLSX)로 내보내기</button>
+          <button class="btn-app-dark" onclick="BackupSchemaAdapter.exportFullJson()">웹앱 전체 JSON 백업 다운로드</button>
+          <button class="btn-app-outline" onclick="document.getElementById('hiddenImportFull').click()">웹앱 전체 JSON 백업 복원</button>
+        </div>
+      </div>
+    `;
+  },
+
+  changeAnchor(id) { const r = this.getActiveRecipe(); if (r) { r.anchorId = id; PersistAndRender(); } },
+  runCalc() {
+    const r = this.getActiveRecipe(); if (!r) return;
+    const anchor = r.ingredients.find(i => i.id === document.getElementById('anchorSelect').value) || r.ingredients[0];
+    const w = Math.max(0, Utils.toNum(document.getElementById('anchorWeightInput').value));
+    if (anchor && Utils.toNum(anchor.ratio) > 0) { ScalingEngine.applyMainScale(r, w / Utils.toNum(anchor.ratio)); PersistAndRender(); }
+  },
+  onMainSubtotalChange(val) {
+    const r = this.getActiveRecipe(); if (!r) return;
+    const t = ScalingEngine.calcTotals(r.ingredients, 1);
+    if (t.rawRatioSum > 0) { ScalingEngine.applyMainScale(r, Math.max(0, Utils.toNum(val)) / t.rawRatioSum); PersistAndRender(); }
+  },
+  applyMultiplier(m) { const r = this.getActiveRecipe(); if (r) { ScalingEngine.applyMainScale(r, (r.defaultScale || 1) * m); PersistAndRender(); } },
+  resetRecipe() { const r = this.getActiveRecipe(); if (r) { ScalingEngine.resetRecipeToOriginal(r); PersistAndRender(); } },
+  onIngNameChange(id, val) { const r = this.getActiveRecipe(); const i = r?.ingredients.find(x => x.id === id); if (i) { i.name = val; PersistAndRender(); } },
+  onIngUnitChange(id, val) { const r = this.getActiveRecipe(); const i = r?.ingredients.find(x => x.id === id); if (i) { i.unit = val; PersistAndRender(); } },
+  onIngRatioChange(id, val) { const r = this.getActiveRecipe(); const i = r?.ingredients.find(x => x.id === id); if (i) { i.ratio = ScalingEngine.convertInputRatioToRaw(val, i, r.ingredients, r.anchorId); PersistAndRender(); } },
+  onIngCalcChange(id, val) {
+    const r = this.getActiveRecipe(); const i = r?.ingredients.find(x => x.id === id); if (!i) return;
+    const qty = Math.max(0, Utils.toNum(val));
+    if (AppView.editMode) { if (r.scale > 0) i.ratio = qty / r.scale; }
+    else if (Utils.toNum(i.ratio) > 0) ScalingEngine.applyMainScale(r, qty / Utils.toNum(i.ratio));
+    PersistAndRender();
+  },
+  onIngCheck(id, chk) { const r = this.getActiveRecipe(); const i = r?.ingredients.find(x => x.id === id); if (i) { i.checked = chk; PersistAndRender(); } },
+  handleIngredientPaste(e, startIngId) {
+    const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+    if (!text) return;
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const hasMulti = lines.length > 1 || text.includes('\t');
+    if (!hasMulti) return;
+
+    e.preventDefault();
+    const rec = this.getActiveRecipe();
+    if (!rec) return;
+
+    const startIdx = Math.max(0, rec.ingredients.findIndex(x => x.id === startIngId));
+    const re = /^(?:[-*•·]|\d+[.)])?\s*([가-힣a-zA-Z0-9()\s/]+?)\s*[\t,:\s]\s*([\d,]+(?:\.\d+)?)\s*(kg|g|ml|mL|L|l|개|꼬집|큰술|작은술|봉|장)?/;
+
+    let applied = 0;
+    lines.forEach((line, offset) => {
+      let name = '', ratio = 0, unit = 'g';
+      const cols = line.split('\t').map(c => c.trim()).filter(Boolean);
+      if (cols.length >= 2) {
+        name = cols[0];
+        ratio = Utils.toNum(cols[1], 0);
+        if (cols[2] && typeof UNITS !== 'undefined' && UNITS.includes(cols[2])) unit = cols[2];
+      } else {
+        const mm = line.match(re);
+        if (mm) {
+          name = mm[1].trim();
+          ratio = Utils.toNum(mm[2], 0);
+          unit = mm[3] || 'g';
+        } else {
+          name = line;
+        }
+      }
+      if (!name) return;
+
+      const targetIdx = startIdx + offset;
+      if (targetIdx < rec.ingredients.length) {
+        rec.ingredients[targetIdx].name = name;
+        rec.ingredients[targetIdx].ratio = ratio;
+        rec.ingredients[targetIdx].unit = unit;
+      } else {
+        rec.ingredients.push({
+          id: Utils.uid('ing'),
+          name,
+          ratio,
+          unit,
+          checked: false
+        });
+      }
+      applied++;
+    });
+
+    if (applied > 0) {
+      rec.updatedAt = Utils.todayISO();
+      PersistAndRender();
+      if (typeof Utils !== 'undefined' && Utils.showToast) {
+        Utils.showToast(`${applied}개 재료를 붙여넣어 적용했습니다.`);
+      }
+    }
+  },
+  delIng(id) { const r = this.getActiveRecipe(); if (!r || r.ingredients.length <= 1) return; r.ingredients = r.ingredients.filter(x => x.id !== id); if (r.anchorId === id) r.anchorId = r.ingredients[0].id; PersistAndRender(); },
+  addIngredient(r) { if (r) { r.ingredients.push({ id: Utils.uid('ing'), name: '새 재료', ratio: 10, unit: 'g', checked: false }); PersistAndRender(); } },
+  addSubRecipe() {
+    const r = this.getActiveRecipe(); if (!r) return;
+    if (!Array.isArray(r.subRecipes)) r.subRecipes = [];
+    const idx = r.subRecipes.length + 1;
+    r.subRecipes.push({
+      id: Utils.uid('sub'),
+      name: `토핑/크림 ${idx}`,
+      isLocked: false,
+      scale: 1,
+      defaultScale: 1,
+      memo: '',
+      ingredients: [{ id: Utils.uid('ing'), name: '재료', ratio: 100, unit: 'g', checked: false }]
+    });
+    r.updatedAt = Utils.todayISO();
+    PersistAndRender();
+  },
+  delSubRecipe(subId) {
+    const r = this.getActiveRecipe(); if (!r || !Array.isArray(r.subRecipes)) return;
+    const sub = r.subRecipes.find(s => s.id === subId);
+    if (!confirm(`"${sub ? sub.name : '토핑/서브'}" 항목을 삭제할까요?`)) return;
+    r.subRecipes = r.subRecipes.filter(s => s.id !== subId);
+    r.updatedAt = Utils.todayISO();
+    PersistAndRender();
+  },
+  onSubNameChange(subId, val) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    if (s) { s.name = val.trim() || s.name; r.updatedAt = Utils.todayISO(); PersistAndRender(); }
+  },
+  toggleSubLock(subId) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    if (s) { s.isLocked = !s.isLocked; r.updatedAt = Utils.todayISO(); PersistAndRender(); }
+  },
+  addSubIng(subId) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    if (s) { s.ingredients.push({ id: Utils.uid('ing'), name: '새 재료', ratio: 10, unit: 'g', checked: false }); r.updatedAt = Utils.todayISO(); PersistAndRender(); }
+  },
+  delSubIng(subId, ingId) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    if (!s || s.ingredients.length <= 1) return;
+    s.ingredients = s.ingredients.filter(x => x.id !== ingId);
+    r.updatedAt = Utils.todayISO();
+    PersistAndRender();
+  },
+  onSubIngNameChange(subId, ingId, val) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    const i = s?.ingredients.find(x => x.id === ingId);
+    if (i) { i.name = val; r.updatedAt = Utils.todayISO(); PersistAndRender(); }
+  },
+  onSubIngUnitChange(subId, ingId, val) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    const i = s?.ingredients.find(x => x.id === ingId);
+    if (i) { i.unit = val; r.updatedAt = Utils.todayISO(); PersistAndRender(); }
+  },
+  onSubIngRatioChange(subId, ingId, val) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    const i = s?.ingredients.find(x => x.id === ingId);
+    if (i && s) {
+      i.ratio = ScalingEngine.convertInputRatioToRaw(val, i, s.ingredients, s.ingredients[0] && s.ingredients[0].id);
+      r.updatedAt = Utils.todayISO();
+      PersistAndRender();
+    }
+  },
+  onSubIngCalcChange(subId, ingId, val) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    const i = s?.ingredients.find(x => x.id === ingId);
+    if (!i || !s) return;
+    const qty = Math.max(0, Utils.toNum(val));
+    if (AppView.editMode) { if (s.scale > 0) i.ratio = qty / s.scale; }
+    else if (Utils.toNum(i.ratio) > 0) s.scale = qty / Utils.toNum(i.ratio);
+    r.updatedAt = Utils.todayISO();
+    PersistAndRender();
+  },
+  onSubIngCheck(subId, ingId, chk) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    const i = s?.ingredients.find(x => x.id === ingId);
+    if (i) { i.checked = chk; PersistAndRender(); }
+  },
+  onSubSubtotalChange(subId, val) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    if (!s) return;
+    const t = ScalingEngine.calcTotals(s.ingredients, 1);
+    if (t.rawRatioSum > 0) { s.scale = Math.max(0, Utils.toNum(val)) / t.rawRatioSum; r.updatedAt = Utils.todayISO(); PersistAndRender(); }
+  },
+  onSubMemoInput(subId, val) {
+    const r = this.getActiveRecipe(); const s = r?.subRecipes?.find(x => x.id === subId);
+    if (s) { s.memo = val; Storage.save(State); CloudSync.schedulePush(); }
+  },
+  onMainMemoInput(val) { const r = this.getActiveRecipe(); if (r) { r.memo = val; Storage.save(State); CloudSync.schedulePush(); } }
+};
+
+function PersistAndRender() {
+  Storage.save(State);
+  CloudSync.schedulePush();
+  UI.render();
+}
+
+function bindGlobalEvents() {
+  document.getElementById('drawerBackdrop').onclick = () => UI.toggleDrawer(false);
+  document.querySelectorAll('.drawer-item[data-nav="data"]').forEach(btn => {
+    btn.onclick = () => { AppView.nav = 'data'; AppView.activeRecipeId = null; UI.toggleDrawer(false); UI.render(); };
+  });
+  document.getElementById('drawerScanBtn').onclick = () => { UI.toggleDrawer(false); ScanParser.open(); };
+  document.getElementById('drawerSettingsBtn').onclick = () => { UI.toggleDrawer(false); UI.openSettingsModal(); };
+
+  const bindFile = (id, fn) => {
+    document.getElementById(id).onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { await fn(f); } catch (err) { alert('가져오기 실패:\n' + err.message); }
+    };
+  };
+  bindFile('hiddenImportReplace', f => BackupSchemaAdapter.importFile(f, 'replace'));
+  bindFile('hiddenImportFriend', f => BackupSchemaAdapter.importFile(f, 'friend'));
+  bindFile('hiddenImportFull', f => BackupSchemaAdapter.importFile(f, 'full'));
+  bindFile('hiddenImportWorkspace', f => BackupSchemaAdapter.importWorkspaceIndependent(f));
+
+  const scanImgInput = document.getElementById('scanImageInput');
+  if (scanImgInput) {
+    scanImgInput.onchange = e => {
+      const f = e.target.files[0]; e.target.value = '';
+      if (f) ScanParser.handleImageFile(f);
+    };
+  }
+  window.addEventListener('paste', e => ScanParser.handlePaste(e));
+
+  ['ptRatio', 'ptCheck', 'ptBig', 'ptMeta'].forEach(id => {
+    document.getElementById(id).onchange = () => PrintForm.render();
+  });
+
+  window.addEventListener('resize', () => {
+    const nowDesk = window.innerWidth >= 1024;
+    if (nowDesk !== AppView.isDesktop) UI.render();
+  });
+}
+
+(async function initApp() {
+  const saved = await Storage.load();
+  if (saved && Array.isArray(saved.recipes)) State = normalizeLoadedState(saved);
+  bindGlobalEvents();
+  UI.render();
+  AppLock.init();
+})();
+</script>
+</body>
+</html>
